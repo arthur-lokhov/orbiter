@@ -4,7 +4,7 @@
     argv:
       - modinfo
       - -k
-      - "{{ ansible_kernel }}"
+      - '{{ ansible_facts["kernel"] }}'
       - nvidia
   register: nvidia_module_existing
   changed_when: false
@@ -16,7 +16,7 @@
       - dkms
       - autoinstall
       - -k
-      - "{{ ansible_kernel }}"
+      - '{{ ansible_facts["kernel"] }}'
   register: nvidia_dkms_build
   changed_when: true
   when: nvidia_module_existing.rc != 0
@@ -26,7 +26,7 @@
     argv:
       - modinfo
       - -k
-      - "{{ ansible_kernel }}"
+      - '{{ ansible_facts["kernel"] }}'
       - -F
       - license
       - nvidia

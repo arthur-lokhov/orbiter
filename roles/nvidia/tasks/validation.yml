@@ -30,7 +30,7 @@
   ansible.builtin.debug:
     msg:
       - "NVIDIA GPU detected."
-      - "Kernel: {{ ansible_kernel }}"
+      - 'Kernel: {{ ansible_facts["kernel"] }}'
       - "Module license: {{ nvidia_module_license.stdout }}"
       - "Nouveau active: {{ nvidia_nouveau_active }}"
       - "DKMS status: {{ nvidia_dkms_status.stdout }}"
