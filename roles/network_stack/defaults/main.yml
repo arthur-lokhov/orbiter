@@ -1,14 +1,12 @@
 ---
 # Primary wired interface.
-network_stack_interface: "enp0s3"
+network_stack_interface: "eno1"
 
 # Wireless interface matching.
 network_stack_wireless_match: "wl*"
 
 # Wi-Fi configuration.
-network_stack_wifi_enabled: false
-network_stack_wifi_ssid: ""
-network_stack_wifi_password: ""
+network_stack_wifi_enabled: true
 
 # IPv4 and IPv6 configuration.
 network_stack_dhcp4: true
