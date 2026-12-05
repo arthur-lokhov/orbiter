@@ -1,0 +1,41 @@
+---
+- name: Get workstation user information
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: Get latest GE-Proton release
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest
+    return_content: true
+  register: gamerun_ge_release
+
+- name: Create Steam compatibility tools directory
+  ansible.builtin.file:
+    path: "{{ ansible_facts.getent_passwd[workstation_user][4] }}/.steam/steam/compatibilitytools.d"
+    state: directory
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_user }}"
+    mode: "0755"
+
+- name: Download GE-Proton archive
+  ansible.builtin.get_url:
+    url: >-
+      {{
+        gamerun_ge_release.json.assets
+        | selectattr('name', 'search', '-x86_64\.tar\.gz$')
+        | map(attribute='browser_download_url')
+        | first
+      }}
+    dest: "/var/tmp/{{ gamerun_ge_release.json.tag_name }}-x86_64.tar.gz"
+    mode: "0644"
+
+- name: Extract GE-Proton
+  ansible.builtin.unarchive:
+    src: "/var/tmp/{{ gamerun_ge_release.json.tag_name }}-x86_64.tar.gz"
+    dest: "{{ ansible_facts.getent_passwd[workstation_user][4] }}/.steam/steam/compatibilitytools.d"
+    remote_src: true
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_user }}"
+    creates: >-
+      {{ ansible_facts.getent_passwd[workstation_user][4] }}/.steam/steam/compatibilitytools.d/{{ gamerun_ge_release.json.tag_name }}

@@ -34,7 +34,11 @@
       tags:
         - desktop_environment
         - desktop
-        - lxqt
         - i3
         - themes
+        - packages
+
+    - role: gamerun
+      tags:
+        - gamerun
         - packages

@@ -1,0 +1,6 @@
+---
+- name: Install gaming packages
+  ansible.builtin.import_tasks: packages.yml
+
+- name: Install GE-Proton
+  ansible.builtin.import_tasks: proton_ge.yml

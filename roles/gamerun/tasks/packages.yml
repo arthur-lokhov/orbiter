@@ -1,0 +1,21 @@
+---
+- name: Verify multilib availability
+  ansible.builtin.command:
+    argv:
+      - dnf
+      - repoquery
+      - --available
+      - glibc.i686
+  register: gamerun_multilib
+  changed_when: false
+  failed_when:
+    - gamerun_multilib.rc != 0
+    - gamerun_multilib.stdout | trim | length == 0
+
+- name: Install Steam and GameMode
+  ansible.builtin.dnf:
+    name:
+      - steam
+      - gamemode
+      - glibc.i686
+    state: present
