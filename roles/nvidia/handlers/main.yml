@@ -1,0 +1,8 @@
+---
+- name: Rebuild initramfs
+  ansible.builtin.command:
+    argv:
+      - dracut
+      - --force
+      - --regenerate-all
+  changed_when: true

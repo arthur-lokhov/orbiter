@@ -1,0 +1,34 @@
+---
+- name: Detect NVIDIA PCI devices
+  ansible.builtin.command:
+    argv:
+      - lspci
+      - -Dn
+      - -d
+      - "10de:"
+  register: nvidia_pci_devices
+  changed_when: false
+  failed_when: false
+
+- name: Detect current NVIDIA driver
+  ansible.builtin.command:
+    argv:
+      - lspci
+      - -k
+      - -d
+      - "10de:"
+  register: nvidia_pci_driver_info
+  changed_when: false
+  failed_when: false
+
+- name: Set NVIDIA hardware facts
+  ansible.builtin.set_fact:
+    nvidia_gpu_present: "{{ nvidia_pci_devices.stdout | trim | length > 0 }}"
+    nvidia_nouveau_active: >-
+      {{ 'Kernel driver in use: nouveau'
+      in nvidia_pci_driver_info.stdout }}
+
+- name: Display detected NVIDIA hardware
+  ansible.builtin.debug:
+    var: nvidia_pci_devices.stdout_lines
+  when: nvidia_gpu_present | bool

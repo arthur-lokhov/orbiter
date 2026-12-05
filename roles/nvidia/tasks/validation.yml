@@ -1,0 +1,37 @@
+---
+- name: Check DKMS status
+  ansible.builtin.command:
+    argv:
+      - dkms
+      - status
+  register: nvidia_dkms_status
+  changed_when: false
+
+- name: Display NVIDIA DKMS status
+  ansible.builtin.debug:
+    var: nvidia_dkms_status.stdout_lines
+
+- name: Set NVIDIA reboot requirement
+  ansible.builtin.set_fact:
+    nvidia_reboot_required: >-
+      {{
+        (nvidia_kernel_packages.changed | default(false))
+        or
+        (nvidia_driver_packages.changed | default(false))
+        or
+        (nvidia_dkms_build.changed | default(false))
+        or
+        (nvidia_modprobe_config.changed | default(false))
+        or
+        (nvidia_nouveau_active | default(false))
+      }}
+
+- name: Display NVIDIA installation result
+  ansible.builtin.debug:
+    msg:
+      - "NVIDIA GPU detected."
+      - "Kernel: {{ ansible_kernel }}"
+      - "Module license: {{ nvidia_module_license.stdout }}"
+      - "Nouveau active: {{ nvidia_nouveau_active }}"
+      - "DKMS status: {{ nvidia_dkms_status.stdout }}"
+      - "Reboot required: {{ nvidia_reboot_required }}"

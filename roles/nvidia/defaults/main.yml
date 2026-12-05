@@ -1,0 +1,17 @@
+---
+# Enable NVIDIA driver installation.
+nvidia_enabled: true
+
+# Official NVIDIA repository distribution and architecture.
+nvidia_repository_distribution: "fedora44"
+nvidia_repository_arch: "x86_64"
+
+# Allow installation from a repository not officially supporting
+# the target Fedora release.
+nvidia_allow_unsupported_fedora: false
+
+# Disable the Nouveau open-source driver.
+nvidia_disable_nouveau: true
+
+# Enable NVIDIA DRM Kernel Mode Setting.
+nvidia_enable_drm_modeset: true

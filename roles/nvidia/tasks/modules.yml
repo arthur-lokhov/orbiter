@@ -1,0 +1,9 @@
+---
+- name: Configure NVIDIA and Nouveau kernel modules
+  ansible.builtin.template:
+    src: modprobe.conf.j2
+    dest: /etc/modprobe.d/nvidia.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Rebuild initramfs

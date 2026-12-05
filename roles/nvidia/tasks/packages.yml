@@ -1,0 +1,31 @@
+---
+- name: Install kernel development dependencies
+  ansible.builtin.package:
+    name:
+      - kernel-devel-matched
+      - kernel-headers
+      - dkms
+    state: present
+  register: nvidia_kernel_packages
+
+- name: Verify running kernel development directory
+  ansible.builtin.stat:
+    path: "/usr/src/kernels/{{ ansible_kernel }}"
+  register: nvidia_kernel_devel
+
+- name: Validate kernel development files
+  ansible.builtin.assert:
+    that:
+      - nvidia_kernel_devel.stat.exists
+      - nvidia_kernel_devel.stat.isdir
+    fail_msg: >-
+      Kernel development files for {{ ansible_kernel }} are missing.
+      Cannot build NVIDIA kernel module.
+
+- name: Install official NVIDIA desktop driver
+  ansible.builtin.package:
+    name:
+      - nvidia-driver
+      - kmod-nvidia-open-dkms
+    state: present
+  register: nvidia_driver_packages

@@ -1,0 +1,12 @@
+# Managed by Ansible.
+
+{% if nvidia_disable_nouveau | bool %}
+# Disable Nouveau.
+blacklist nouveau
+options nouveau modeset=0
+{% endif %}
+
+{% if nvidia_enable_drm_modeset | bool %}
+# Enable NVIDIA DRM Kernel Mode Setting.
+options nvidia_drm modeset=1
+{% endif %}

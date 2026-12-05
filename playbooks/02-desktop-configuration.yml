@@ -23,6 +23,13 @@
         - xlibre
         - packages
 
+    - role: nvidia
+      tags:
+        - nvidia
+        - drivers
+        - packages
+        - media
+
     - role: desktop_environment
       tags:
         - desktop_environment

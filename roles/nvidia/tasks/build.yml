@@ -1,0 +1,42 @@
+---
+- name: Check NVIDIA module for running kernel
+  ansible.builtin.command:
+    argv:
+      - modinfo
+      - -k
+      - "{{ ansible_kernel }}"
+      - nvidia
+  register: nvidia_module_existing
+  changed_when: false
+  failed_when: false
+
+- name: Build NVIDIA DKMS module
+  ansible.builtin.command:
+    argv:
+      - dkms
+      - autoinstall
+      - -k
+      - "{{ ansible_kernel }}"
+  register: nvidia_dkms_build
+  changed_when: true
+  when: nvidia_module_existing.rc != 0
+
+- name: Verify NVIDIA kernel module
+  ansible.builtin.command:
+    argv:
+      - modinfo
+      - -k
+      - "{{ ansible_kernel }}"
+      - -F
+      - license
+      - nvidia
+  register: nvidia_module_license
+  changed_when: false
+
+- name: Verify Open Kernel Module license
+  ansible.builtin.assert:
+    that:
+      - "'Dual MIT/GPL' in nvidia_module_license.stdout"
+    fail_msg: >-
+      Expected NVIDIA Open Kernel Module license.
+      Detected: {{ nvidia_module_license.stdout }}
