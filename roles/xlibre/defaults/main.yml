@@ -1,0 +1,7 @@
+---
+# Configure the system console for XLibre.
+xlibre_configure_console: true
+
+# Console services.
+xlibre_console_service: "getty@tty1.service"
+xlibre_kmscon_service: "kmsconvt@tty1.service"

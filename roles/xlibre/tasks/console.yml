@@ -1,0 +1,13 @@
+---
+- name: Disable KMSCON console
+  ansible.builtin.systemd_service:
+    name: "{{ xlibre_kmscon_service }}"
+    enabled: false
+    state: stopped
+  failed_when: false
+
+- name: Enable Getty console
+  ansible.builtin.systemd_service:
+    name: "{{ xlibre_console_service }}"
+    enabled: true
+    state: started
