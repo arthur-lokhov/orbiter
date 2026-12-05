@@ -31,7 +31,7 @@
   args:
     creates: /usr/local/bin/xray
   when: not xray_binary.stat.exists
-  notify: Restart xray
+  register: xray_install
 
 # The installer is re-fetched on each fresh install, so drop the local copy.
 - name: Remove the temporary install script
@@ -50,8 +50,6 @@
   when: xray_manage_config | bool
 
 # Deploy the Vault-encrypted config and validate it before replacing the live one.
-# No notify here: the explicit restart task below handles it, avoiding a
-# second restart when the handler would fire at the end of the play.
 - name: Deploy the Vault-encrypted Xray configuration
   ansible.builtin.copy:
     src: config.json
@@ -63,10 +61,11 @@
   when: xray_manage_config | bool
   register: xray_config
 
-# Restart immediately when the config changed, so the running service always
-# matches the file on disk (the handler would only fire at the end of the play).
+# Restart immediately when the config changed OR when the binary was just installed.
+# This guarantees the running service always matches the file on disk before
+# proceeding to the proxy checks.
 - name: Restart Xray to apply the deployed configuration
-  when: xray_config is changed
+  when: xray_config is changed or xray_install is changed | default(false)
   ansible.builtin.systemd_service:
     name: xray
     state: restarted
@@ -89,8 +88,18 @@
     enabled: "{{ xray_service_enabled }}"
     daemon_reload: true
 
-# Verify the proxy is reachable and its outbound exit node is the expected one.
-# These checks run only when the shared proxy_* variables are configured.
+# --- Proxy Checks ---
+
+# Force a restart right before checks if proxy is enabled.
+# This acts as a safety net to ensure Xray has fully loaded the config
+# and established the VLESS tunnel before we start testing.
+- name: Ensure Xray is freshly restarted before proxy checks
+  ansible.builtin.systemd_service:
+    name: xray
+    state: restarted
+    daemon_reload: true
+  when: proxy_enabled | default(false) | bool
+
 - name: Wait for the Xray proxy port to open
   when: proxy_enabled | default(false) | bool
   ansible.builtin.wait_for:
