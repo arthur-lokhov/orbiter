@@ -58,3 +58,22 @@
       - /run/netplan
   changed_when: false
 
+- name: Create Netplan WPA systemd drop-in directory
+  ansible.builtin.file:
+    path: "/etc/systemd/system/netplan-wpa-{{ network_stack_wifi_interface }}.service.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: network_stack_wifi_enabled | bool
+
+- name: Configure Netplan WPA service ordering
+  ansible.builtin.template:
+    src: netplan-wpa-ordering.conf.j2
+    dest: "/etc/systemd/system/netplan-wpa-{{ network_stack_wifi_interface }}.service.d/10-netplan-ordering.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+  when: network_stack_wifi_enabled | bool
+
