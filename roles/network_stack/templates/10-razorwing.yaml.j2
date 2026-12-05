@@ -22,6 +22,6 @@ network:
       optional: true
 
       access-points:
-        {{ network_stack_wifi_ssid | to_json }}:
-          password: {{ network_stack_wifi_password | to_json }}
+        "{{ network_stack_wifi_ssid }}":
+          password: "{{ network_stack_wifi_password }}"
 {% endif %}
