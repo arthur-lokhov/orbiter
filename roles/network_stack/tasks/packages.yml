@@ -14,3 +14,11 @@
       - systemd-resolved
       - wpa_supplicant
     state: present
+
+- name: Install Intel Wi-Fi firmware
+  ansible.builtin.dnf5:
+    name:
+      - iwlwifi-mvm-firmware
+    state: present
+  register: network_stack_wifi_firmware
+  when: network_stack_wifi_enabled | bool

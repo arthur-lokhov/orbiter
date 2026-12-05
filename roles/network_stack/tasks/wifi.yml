@@ -1,0 +1,34 @@
+---
+- name: Reload Intel Wi-Fi modules after firmware installation
+  ansible.builtin.command:
+    argv:
+      - modprobe
+      - -r
+      - iwlmvm
+      - iwlwifi
+  changed_when: true
+  failed_when: false
+  when:
+    - network_stack_wifi_enabled | bool
+    - network_stack_wifi_firmware.changed | default(false) | bool
+
+- name: Load Intel Wi-Fi kernel module
+  ansible.builtin.modprobe:
+    name: iwlwifi
+    state: present
+  when: network_stack_wifi_enabled | bool
+
+- name: Wait for the Wi-Fi interface to become available
+  ansible.builtin.command:
+    argv:
+      - ip
+      - link
+      - show
+      - dev
+      - "{{ network_stack_wifi_interface }}"
+  register: network_stack_wifi_interface_status
+  changed_when: false
+  retries: 15
+  delay: 1
+  until: network_stack_wifi_interface_status.rc == 0
+  when: network_stack_wifi_enabled | bool

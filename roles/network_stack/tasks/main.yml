@@ -2,6 +2,9 @@
 - name: Install networking packages
   ansible.builtin.import_tasks: packages.yml
 
+- name: Initialize Intel Wi-Fi adapter
+  ansible.builtin.import_tasks: wifi.yml
+
 - name: Configure kernel networking parameters
   ansible.builtin.import_tasks: sysctl.yml
 

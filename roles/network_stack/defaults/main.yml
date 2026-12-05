@@ -2,8 +2,8 @@
 # Primary wired interface.
 network_stack_interface: "eno1"
 
-# Wireless interface matching.
-network_stack_wireless_match: "wl*"
+# Wireless interface.
+network_stack_wifi_interface: "wlp3s0"
 
 # Wi-Fi configuration.
 network_stack_wifi_enabled: true
