@@ -1,0 +1,60 @@
+---
+- name: Read local SELinux file context rules
+  ansible.builtin.command:
+    argv:
+      - semanage
+      - fcontext
+      - -l
+      - -C
+  register: network_stack_selinux_fcontext_rules
+  changed_when: false
+
+- name: Add Netplan WPA configuration SELinux context
+  ansible.builtin.command:
+    argv:
+      - semanage
+      - fcontext
+      - -a
+      - -t
+      - NetworkManager_var_run_t
+      - '/run/netplan/wpa-.*\.conf'
+  when: network_stack_selinux_fcontext_rules.stdout is not search('/run/netplan/wpa-.*\\\\.conf')
+  
+- name: Update Netplan WPA configuration SELinux context
+  ansible.builtin.command:
+    argv:
+      - semanage
+      - fcontext
+      - -m
+      - -t
+      - NetworkManager_var_run_t
+      - '/run/netplan/wpa-.*\.conf'
+  when:
+    - network_stack_selinux_fcontext_rules.stdout is search('/run/netplan/wpa-.*\\\\.conf')
+    - network_stack_selinux_fcontext_rules.stdout is not search('/run/netplan/wpa-.*\\\\.conf.*NetworkManager_var_run_t')
+
+- name: Create Netplan systemd service drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/netplan-configure.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure SELinux context restoration after Netplan generation
+  ansible.builtin.template:
+    src: netplan-configure-selinux.conf.j2
+    dest: /etc/systemd/system/netplan-configure.service.d/10-selinux-wpa.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Restore SELinux contexts for existing Netplan runtime files
+  ansible.builtin.command:
+    argv:
+      - restorecon
+      - -RF
+      - /run/netplan
+  changed_when: false
+

@@ -2,6 +2,9 @@
 - name: Install networking packages
   ansible.builtin.import_tasks: packages.yml
 
+- name: Configure SELinux for Netplan
+  ansible.builtin.import_tasks: selinux.yml
+
 - name: Initialize Intel Wi-Fi adapter
   ansible.builtin.import_tasks: wifi.yml
 
