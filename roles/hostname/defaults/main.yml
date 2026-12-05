@@ -1,0 +1,15 @@
+---
+hostname_name: razorwing
+
+hostname_hosts:
+  - ip: 127.0.0.1
+    names:
+      - localhost
+      - localhost.localdomain
+
+  - ip: "::1"
+    names:
+      - localhost
+      - localhost.localdomain
+      - ip6-localhost
+      - ip6-loopback

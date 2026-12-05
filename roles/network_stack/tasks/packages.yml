@@ -1,0 +1,16 @@
+---
+- name: Remove Netplan NetworkManager backend
+  ansible.builtin.dnf5:
+    name:
+      - netplan-default-backend-NetworkManager
+    state: absent
+
+- name: Install Netplan and systemd-networkd
+  ansible.builtin.dnf5:
+    name:
+      - netplan
+      - netplan-default-backend-networkd
+      - systemd-networkd
+      - systemd-resolved
+      - wpa_supplicant
+    state: present

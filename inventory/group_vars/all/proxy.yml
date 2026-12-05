@@ -1,0 +1,23 @@
+---
+# Local HTTP proxy settings shared by all roles that need network access.
+proxy_enabled: true
+
+# Endpoint of the local proxy. Must match the Xray inbound configuration.
+proxy_url: "http://127.0.0.1:10809"
+
+# Hosts that must not go through the proxy.
+proxy_no_proxy: "localhost,127.0.0.1,::1"
+
+# Environment passed to tasks that need to reach the network via the proxy.
+# Empty dict when the proxy is disabled, so the same variable works everywhere.
+proxy_env: >-
+  {{
+    {} if not proxy_enabled | bool else {
+      'http_proxy':  proxy_url,
+      'https_proxy': proxy_url,
+      'HTTP_PROXY':  proxy_url,
+      'HTTPS_PROXY': proxy_url,
+      'no_proxy':    proxy_no_proxy,
+      'NO_PROXY':    proxy_no_proxy
+    }
+  }}

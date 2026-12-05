@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+# Managed by Ansible.
+# Perform the NetworkManager to systemd-networkd migration.
+
+set -euo pipefail
+
+logger -t network-stack "Starting network migration"
+
+systemctl disable --now NetworkManager.service
+systemctl enable --now systemd-networkd.service
+
+netplan apply
+
+logger -t network-stack "Network migration completed"
+

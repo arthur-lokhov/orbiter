@@ -1,0 +1,73 @@
+---
+- name: Configure persistent networking kernel modules
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/network-stack.conf
+    content: |
+      # Managed by Ansible.
+      # Required for BBR and Fair Queue packet scheduling.
+      tcp_bbr
+      sch_fq
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Load BBR kernel module
+  ansible.builtin.command:
+    argv:
+      - modprobe
+      - tcp_bbr
+  changed_when: false
+
+- name: Load Fair Queue kernel module
+  ansible.builtin.command:
+    argv:
+      - modprobe
+      - sch_fq
+  changed_when: false
+
+- name: Configure kernel networking parameters
+  ansible.builtin.template:
+    src: 90-network-stack.conf.j2
+    dest: /etc/sysctl.d/90-network-stack.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Apply kernel networking parameters
+  ansible.builtin.command:
+    argv:
+      - sysctl
+      - --system
+  changed_when: false
+
+- name: Read available TCP congestion control algorithms
+  ansible.builtin.command:
+    argv:
+      - sysctl
+      - -n
+      - net.ipv4.tcp_available_congestion_control
+  register: network_stack_available_congestion_control
+  changed_when: false
+
+- name: Verify requested TCP congestion control is available
+  ansible.builtin.assert:
+    that:
+      - network_stack_tcp_congestion_control in network_stack_available_congestion_control.stdout.split()
+    fail_msg: >-
+      Requested TCP congestion control algorithm
+      {{ network_stack_tcp_congestion_control }}
+      is not available in the running kernel.
+
+- name: Verify default queueing discipline
+  ansible.builtin.command:
+    argv:
+      - sysctl
+      - -n
+      - net.core.default_qdisc
+  register: network_stack_active_qdisc
+  changed_when: false
+
+- name: Verify requested default queueing discipline
+  ansible.builtin.assert:
+    that:
+      - network_stack_active_qdisc.stdout == network_stack_default_qdisc

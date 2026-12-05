@@ -1,0 +1,44 @@
+---
+# Primary wired interface.
+network_stack_interface: "enp0s3"
+
+# Wireless interface matching.
+network_stack_wireless_match: "wl*"
+
+# Wi-Fi configuration.
+network_stack_wifi_enabled: false
+network_stack_wifi_ssid: ""
+network_stack_wifi_password: ""
+
+# IPv4 and IPv6 configuration.
+network_stack_dhcp4: true
+network_stack_dhcp6: false
+network_stack_accept_ra: true
+
+# Wi-Fi IPv4 and IPv6 configuration.
+network_stack_wifi_dhcp4: true
+network_stack_wifi_dhcp6: false
+network_stack_wifi_accept_ra: true
+
+# systemd-resolved.
+network_stack_resolved_stub: true
+
+# TCP congestion control and packet scheduling.
+network_stack_tcp_congestion_control: "bbr"
+network_stack_default_qdisc: "fq"
+
+# Maximum socket buffer sizes (bytes).
+network_stack_rmem_max: 16777216
+network_stack_wmem_max: 16777216
+
+# TCP receive buffer autotuning (min, default, max).
+network_stack_tcp_rmem:
+  - 4096
+  - 131072
+  - 16777216
+
+# TCP send buffer autotuning (min, default, max).
+network_stack_tcp_wmem:
+  - 4096
+  - 131072
+  - 16777216

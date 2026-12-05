@@ -1,0 +1,44 @@
+---
+- name: Install i3 desktop environment packages
+  ansible.builtin.dnf:
+    name:
+      - i3
+      - py3status
+      - i3status
+      - sxhkd
+      - picom
+      - rofi
+      - dunst
+      - feh
+      - xclip
+      - flameshot
+      - kitty
+      - doublecmd-qt6
+      - firefox
+      - gnome-keyring
+      - polkit
+      - gpick
+    state: present
+
+- name: Verify installed desktop environment packages
+  ansible.builtin.command:
+    argv:
+      - rpm
+      - -q
+      - i3
+      - py3status
+      - i3status
+      - sxhkd
+      - picom
+      - rofi
+      - dunst
+      - feh
+      - xclip
+      - flameshot
+      - kitty
+      - doublecmd-qt6
+      - firefox
+      - gnome-keyring
+      - polkit
+      - gpick
+  changed_when: false

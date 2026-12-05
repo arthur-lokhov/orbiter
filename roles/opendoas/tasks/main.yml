@@ -1,0 +1,6 @@
+---
+- name: Configure OpenDoas
+  ansible.builtin.import_tasks: doas.yml
+
+- name: Install sudo compatibility shim
+  ansible.builtin.import_tasks: shim.yml

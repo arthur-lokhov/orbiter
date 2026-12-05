@@ -1,0 +1,30 @@
+# Managed by Ansible.
+# Razorwing network configuration.
+
+network:
+  version: 2
+  renderer: networkd
+
+  ethernets:
+    {{ network_stack_interface }}:
+      dhcp4: {{ network_stack_dhcp4 | bool | lower }}
+      dhcp6: {{ network_stack_dhcp6 | bool | lower }}
+      accept-ra: {{ network_stack_accept_ra | bool | lower }}
+      optional: false
+
+{% if network_stack_wifi_enabled | bool %}
+  wifis:
+    wifi0:
+      match:
+        name: "{{ network_stack_wireless_match }}"
+
+      dhcp4: {{ network_stack_wifi_dhcp4 | bool | lower }}
+      dhcp6: {{ network_stack_wifi_dhcp6 | bool | lower }}
+      accept-ra: {{ network_stack_wifi_accept_ra | bool | lower }}
+
+      optional: true
+
+      access-points:
+        {{ network_stack_wifi_ssid | to_json }}:
+          password: {{ network_stack_wifi_password | to_json }}
+{% endif %}

@@ -1,0 +1,6 @@
+---
+- name: Ensure fstrim timer is enabled and started
+  ansible.builtin.systemd_service:
+    name: fstrim.timer
+    enabled: true
+    state: started

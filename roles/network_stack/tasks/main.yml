@@ -1,0 +1,15 @@
+---
+- name: Install networking packages
+  ansible.builtin.import_tasks: packages.yml
+
+- name: Configure kernel networking parameters
+  ansible.builtin.import_tasks: sysctl.yml
+
+- name: Configure systemd-resolved
+  ansible.builtin.import_tasks: resolved.yml
+
+- name: Configure Netplan
+  ansible.builtin.import_tasks: netplan.yml
+
+- name: Migrate from NetworkManager to systemd-networkd
+  ansible.builtin.import_tasks: migration.yml

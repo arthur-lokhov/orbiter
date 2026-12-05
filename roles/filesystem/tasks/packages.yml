@@ -1,0 +1,7 @@
+---
+- name: Ensure ZRAM generator packages are installed
+  ansible.builtin.dnf:
+    name:
+      - zram-generator
+      - zram-generator-defaults
+    state: present

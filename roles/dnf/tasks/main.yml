@@ -1,0 +1,12 @@
+---
+- name: Configure DNF
+  ansible.builtin.import_tasks: configure.yml
+
+- name: Configure repositories
+  ansible.builtin.import_tasks: repositories.yml
+
+- name: Configure RPM Fusion
+  ansible.builtin.import_tasks: rpmfusion.yml
+
+- name: Configure automatic updates
+  ansible.builtin.import_tasks: automatic.yml

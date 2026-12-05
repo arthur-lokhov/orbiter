@@ -1,0 +1,6 @@
+# Managed by Ansible.
+# Local hostname resolution.
+
+{% for entry in hostname_hosts %}
+{{ entry.ip }} {{ entry.names | join(' ') }}
+{% endfor %}

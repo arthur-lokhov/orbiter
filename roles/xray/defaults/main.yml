@@ -1,0 +1,9 @@
+---
+# Whether Ansible should deploy the configuration file to xray_config_path
+xray_manage_config: true
+
+# Whether to enable and start the xray service
+xray_service_enabled: true
+
+# Standard path used by the systemd unit created by the official install script
+xray_config_path: "/usr/local/etc/xray/config.json"

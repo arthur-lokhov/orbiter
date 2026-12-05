@@ -1,0 +1,7 @@
+# Managed by Ansible.
+# OpenDoas configuration.
+
+{% for rule in opendoas_config %}
+permit {{ rule.permit }}{% if rule.setenv | default([]) | length > 0 %} setenv { {{ rule.setenv | join(' ') }} }{% endif %} {{ rule.identity }}
+{% endfor %}
+

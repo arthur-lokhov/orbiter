@@ -1,0 +1,10 @@
+# Managed by Ansible.
+# Local repository mirror overrides.
+
+{% for repo_id, baseurls in dnf_repository_mirrors | dictsort %}
+[{{ repo_id }}]
+baseurl={{ baseurls | join(',') }}
+metalink=
+mirrorlist=
+
+{% endfor %}

@@ -1,0 +1,116 @@
+---
+# Skip RPM Fusion configuration unless explicitly enabled.
+- name: Configure RPM Fusion
+  when: dnf_rpmfusion_enabled | bool
+  block:
+
+    # Verify that the local proxy is enabled before attempting downloads.
+    - name: Validate proxy configuration
+      ansible.builtin.assert:
+        that:
+          - proxy_enabled | default(false) | bool
+          - proxy_url is defined
+          - proxy_url | length > 0
+        fail_msg: >-
+          RPM Fusion installation requires an enabled proxy
+          and a valid proxy_url.
+
+    # Check whether the configured proxy endpoint is reachable.
+    - name: Wait for the local proxy port to open
+      ansible.builtin.wait_for:
+        host: "{{ proxy_url | urlsplit('hostname') }}"
+        port: "{{ proxy_url | urlsplit('port') | int }}"
+        timeout: 5
+
+    # Verify that the proxy can establish an HTTPS connection.
+    - name: Verify proxy connectivity
+      ansible.builtin.command:
+        argv:
+          - curl
+          - --fail
+          - --silent
+          - --show-error
+          - --max-time
+          - "10"
+          - --proxy
+          - "{{ proxy_url }}"
+          - "https://mirrors.rpmfusion.org/"
+      register: dnf_proxy_check
+      changed_when: false
+      retries: 5
+      delay: 3
+      until: dnf_proxy_check.rc == 0
+
+    # Check whether both RPM Fusion release packages are installed.
+    - name: Check RPM Fusion release packages
+      ansible.builtin.command:
+        argv:
+          - rpm
+          - -q
+          - rpmfusion-free-release
+          - rpmfusion-nonfree-release
+      register: dnf_rpmfusion_installed
+      changed_when: false
+      failed_when: false
+
+    # Import RPM Fusion Free signing key.
+    - name: Import RPM Fusion Free GPG key
+      ansible.builtin.rpm_key:
+        state: present
+        key: "https://rpmfusion.org/keys?action=AttachFile&do=get&target=RPM-GPG-KEY-rpmfusion-free-fedora-2020"
+        fingerprint: "E9A491A3DE247814E7E067EAE06F8ECDD651FF2E"
+      environment:
+        http_proxy: "{{ proxy_url }}"
+        https_proxy: "{{ proxy_url }}"
+        HTTP_PROXY: "{{ proxy_url }}"
+        HTTPS_PROXY: "{{ proxy_url }}"
+
+    # Import RPM Fusion Nonfree signing key.
+    - name: Import RPM Fusion Nonfree GPG key
+      ansible.builtin.rpm_key:
+        state: present
+        key: "https://rpmfusion.org/keys?action=AttachFile&do=get&target=RPM-GPG-KEY-rpmfusion-nonfree-fedora-2020"
+        fingerprint: "79BDB88F9BBF73910FD4095B6A2AF96194843C65"
+      environment:
+        http_proxy: "{{ proxy_url }}"
+        https_proxy: "{{ proxy_url }}"
+        HTTP_PROXY: "{{ proxy_url }}"
+        HTTPS_PROXY: "{{ proxy_url }}"
+
+    # Download RPM Fusion release packages through the configured proxy.
+    - name: Download RPM Fusion release packages
+      ansible.builtin.get_url:
+        url: "{{ item }}"
+        dest: "/tmp/{{ item | basename }}"
+        mode: "0644"
+        use_proxy: true
+      environment:
+        http_proxy: "{{ proxy_url }}"
+        https_proxy: "{{ proxy_url }}"
+        HTTP_PROXY: "{{ proxy_url }}"
+        HTTPS_PROXY: "{{ proxy_url }}"
+      loop:
+        - "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+        - "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+      when: dnf_rpmfusion_installed.rc != 0
+
+    # Install the downloaded release packages.
+    - name: Install RPM Fusion release packages
+      ansible.builtin.dnf5:
+        name:
+          - "/tmp/rpmfusion-free-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+          - "/tmp/rpmfusion-nonfree-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+        state: present
+        disable_gpg_check: false
+      when: dnf_rpmfusion_installed.rc != 0
+      notify: Refresh DNF metadata
+
+    # Remove temporary RPM files after installation.
+    - name: Remove downloaded RPM Fusion release packages
+      ansible.builtin.file:
+        path: "/tmp/{{ item }}"
+        state: absent
+      loop:
+        - "rpmfusion-free-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+        - "rpmfusion-nonfree-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+      when: dnf_rpmfusion_installed.rc != 0

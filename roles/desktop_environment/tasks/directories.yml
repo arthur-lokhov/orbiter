@@ -1,0 +1,58 @@
+---
+- name: Create desktop environment configuration directories
+  ansible.builtin.file:
+    path: "{{ workstation_home }}/.config/{{ item }}"
+    state: directory
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0755"
+  loop:
+    - i3
+    - i3status
+    - sxhkd
+    - picom
+    - rofi
+    - dunst
+    - kitty
+
+- name: Create local executable directory
+  ansible.builtin.file:
+    path: "{{ workstation_home }}/.local/bin"
+    state: directory
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0755"
+
+- name: Create XDG user directories
+  ansible.builtin.file:
+    path: "{{ workstation_home }}/{{ item }}"
+    state: directory
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0755"
+  loop:
+    - Desktop
+    - Downloads
+    - Templates
+    - Public
+    - Documents
+    - Music
+    - Pictures
+    - Videos
+    - Projects
+
+- name: Configure XDG user directories
+  ansible.builtin.template:
+    src: user-dirs.dirs.j2
+    dest: "{{ workstation_home }}/.config/user-dirs.dirs"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"
+
+- name: Configure XDG user directories locale
+  ansible.builtin.template:
+    src: user-dirs.locale.j2
+    dest: "{{ workstation_home }}/.config/user-dirs.locale"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"

@@ -1,0 +1,64 @@
+---
+- name: Configure i3
+  ansible.builtin.template:
+    src: i3/config.j2
+    dest: "{{ workstation_home }}/.config/i3/config"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"
+
+- name: Configure py3status
+  ansible.builtin.template:
+    src: py3status/config.j2
+    dest: "{{ workstation_home }}/.config/i3status/config"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"
+
+- name: Configure sxhkd
+  ansible.builtin.template:
+    src: sxhkd/sxhkdrc.j2
+    dest: "{{ workstation_home }}/.config/sxhkd/sxhkdrc"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"
+
+- name: Configure Picom
+  ansible.builtin.template:
+    src: picom/config.j2
+    dest: "{{ workstation_home }}/.config/picom/picom.conf"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"
+
+- name: Configure Rofi
+  ansible.builtin.template:
+    src: rofi/config.rasi.j2
+    dest: "{{ workstation_home }}/.config/rofi/config.rasi"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"
+
+- name: Configure Rofi theme
+  ansible.builtin.template:
+    src: rofi/theme.rasi.j2
+    dest: "{{ workstation_home }}/.config/rofi/theme.rasi"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"
+
+- name: Configure Dunst
+  ansible.builtin.template:
+    src: dunst/config.ini.j2
+    dest: "{{ workstation_home }}/.config/dunst/dunstrc"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"
+
+- name: Configure Kitty
+  ansible.builtin.template:
+    src: kitty/kitty.conf.j2
+    dest: "{{ workstation_home }}/.config/kitty/kitty.conf"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"

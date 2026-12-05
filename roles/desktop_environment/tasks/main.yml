@@ -1,0 +1,30 @@
+---
+- name: Gather workstation user's account information
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: Gather workstation user's primary group
+  ansible.builtin.command:
+    argv:
+      - id
+      - -gn
+      - "{{ workstation_user }}"
+  register: workstation_primary_group
+  changed_when: false
+
+- name: Set workstation home directory
+  ansible.builtin.set_fact:
+    workstation_home: "{{ ansible_facts['getent_passwd'][workstation_user][4] }}"
+
+- name: Install desktop fonts
+  ansible.builtin.import_tasks: fonts.yml
+
+- name: Install desktop environment packages
+  ansible.builtin.import_tasks: packages.yml
+
+- name: Create desktop environment directories
+  ansible.builtin.import_tasks: directories.yml
+
+- name: Configure desktop environment
+  ansible.builtin.import_tasks: configuration.yml

@@ -1,0 +1,9 @@
+---
+# Refresh repository metadata after RPM Fusion has been installed.
+- name: Refresh DNF metadata
+  ansible.builtin.command:
+    argv:
+      - dnf5
+      - makecache
+      - --refresh
+  changed_when: false

@@ -1,0 +1,9 @@
+---
+- name: Configure XLibre repository
+  ansible.builtin.import_tasks: repository.yml
+
+- name: Install XLibre
+  ansible.builtin.import_tasks: packages.yml
+
+- name: Configure X11 startup
+  ansible.builtin.import_tasks: xinitrc.yml

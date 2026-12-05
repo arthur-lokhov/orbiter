@@ -1,0 +1,24 @@
+# Managed by Ansible.
+# Kernel networking performance configuration.
+
+# Default packet scheduling discipline.
+net.core.default_qdisc = {{ network_stack_default_qdisc }}
+
+# TCP congestion control algorithm.
+net.ipv4.tcp_congestion_control = {{ network_stack_tcp_congestion_control }}
+
+# Maximum socket buffer sizes.
+net.core.rmem_max = {{ network_stack_rmem_max }}
+net.core.wmem_max = {{ network_stack_wmem_max }}
+
+# TCP receive buffer autotuning: minimum, default, maximum.
+net.ipv4.tcp_rmem = {{ network_stack_tcp_rmem | join(' ') }}
+
+# TCP send buffer autotuning: minimum, default, maximum.
+net.ipv4.tcp_wmem = {{ network_stack_tcp_wmem | join(' ') }}
+
+# Enable TCP receive buffer autotuning.
+net.ipv4.tcp_moderate_rcvbuf = 1
+
+# Enable MTU probing when ICMP black holes are detected.
+net.ipv4.tcp_mtu_probing = 1

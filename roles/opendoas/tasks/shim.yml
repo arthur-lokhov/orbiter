@@ -1,0 +1,17 @@
+---
+- name: Download sudo compatibility shim
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/jirutka/doas-sudo-shim/v{{ opendoas_sudo_shim_version }}/sudo"
+    dest: /usr/local/bin/sudo
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Validate sudo compatibility shim syntax
+  ansible.builtin.command:
+    argv:
+      - /bin/sh
+      - -n
+      - /usr/local/bin/sudo
+  become: false
+  changed_when: false

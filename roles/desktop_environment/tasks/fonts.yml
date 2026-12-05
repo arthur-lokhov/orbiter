@@ -1,0 +1,48 @@
+---
+- name: Install Noto font packages
+  ansible.builtin.dnf:
+    name:
+      - google-noto-sans-fonts
+      - google-noto-serif-fonts
+      - google-noto-sans-mono-fonts
+      - google-noto-emoji-fonts
+      - google-noto-color-emoji-fonts
+      - google-noto-sans-cjk-fonts
+    state: present
+
+- name: Create system font directory for Ubuntu Mono Nerd Font
+  ansible.builtin.file:
+    path: /usr/local/share/fonts/ubuntu-mono-nerd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Ubuntu Mono Nerd Font
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/UbuntuMono.tar.xz
+    dest: /var/tmp/UbuntuMonoNerdFont.tar.xz
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Extract Ubuntu Mono Nerd Font
+  ansible.builtin.unarchive:
+    src: /var/tmp/UbuntuMonoNerdFont.tar.xz
+    dest: /usr/local/share/fonts/ubuntu-mono-nerd
+    remote_src: true
+    owner: root
+    group: root
+
+- name: Remove Ubuntu Mono Nerd Font archive
+  ansible.builtin.file:
+    path: /var/tmp/UbuntuMonoNerdFont.tar.xz
+    state: absent
+
+- name: Refresh system font cache
+  ansible.builtin.command:
+    argv:
+      - fc-cache
+      - -f
+  changed_when: true

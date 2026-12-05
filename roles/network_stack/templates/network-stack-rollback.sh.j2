@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+# Managed by Ansible.
+# Restore NetworkManager if the network migration fails.
+
+set -u
+
+logger -t network-stack "Starting automatic network rollback"
+
+systemctl disable --now systemd-networkd.service || true
+
+systemctl enable --now NetworkManager.service || true
+
+logger -t network-stack "Network rollback completed"

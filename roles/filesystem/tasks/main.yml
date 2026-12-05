@@ -1,0 +1,9 @@
+---
+- name: Configure filesystem
+  ansible.builtin.import_tasks: packages.yml
+
+- name: Configure ZRAM
+  ansible.builtin.import_tasks: zram.yml
+
+- name: Configure periodic filesystem trimming
+  ansible.builtin.import_tasks: fstrim.yml

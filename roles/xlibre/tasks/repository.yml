@@ -1,0 +1,17 @@
+---
+- name: Ensure DNF5 COPR plugin is installed
+  ansible.builtin.dnf:
+    name: dnf5-plugins
+    state: present
+  environment: "{{ proxy_env }}"
+
+- name: Enable XLibre COPR repository
+  ansible.builtin.command:
+    argv:
+      - dnf
+      - copr
+      - enable
+      - --assumeyes
+      - "@xlibre/xlibre-xserver"
+    creates: /etc/yum.repos.d/_copr:copr.fedorainfracloud.org:group_xlibre:xlibre-xserver.repo
+  environment: "{{ proxy_env }}"

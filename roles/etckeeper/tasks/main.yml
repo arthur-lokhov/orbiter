@@ -1,0 +1,106 @@
+---
+# Install etckeeper, Git and the DNF5 integration.
+- name: Install etckeeper packages
+  ansible.builtin.dnf5:
+    name: "{{ etckeeper_packages }}"
+    state: present
+
+# Explicitly configure Git as the version control backend.
+- name: Configure etckeeper Git backend
+  ansible.builtin.lineinfile:
+    path: /etc/etckeeper/etckeeper.conf
+    regexp: '^VCS='
+    line: 'VCS="git"'
+    state: present
+    owner: root
+    group: root
+    mode: "0644"
+
+# Configure daily automatic commits.
+- name: Configure etckeeper daily commits
+  ansible.builtin.lineinfile:
+    path: /etc/etckeeper/etckeeper.conf
+    regexp: '^AVOID_DAILY_AUTOCOMMITS='
+    line: 'AVOID_DAILY_AUTOCOMMITS={{ 0 if etckeeper_daily_autocommits | bool else 1 }}'
+    state: present
+    owner: root
+    group: root
+    mode: "0644"
+
+# Initialize the repository if it does not already exist.
+- name: Initialize etckeeper repository
+  ansible.builtin.command:
+    argv:
+      - etckeeper
+      - init
+  args:
+    creates: /etc/.git
+
+# Restrict access to the repository because it contains copies of sensitive
+# system configuration files, including password-related information.
+- name: Secure etckeeper Git directory
+  ansible.builtin.file:
+    path: /etc/.git
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+# Configure the local Git commit identity.
+- name: Configure Git author name
+  ansible.builtin.git_config:
+    repo: /etc
+    scope: local
+    name: user.name
+    value: "{{ etckeeper_git_name }}"
+
+- name: Configure Git author email
+  ansible.builtin.git_config:
+    repo: /etc
+    scope: local
+    name: user.email
+    value: "{{ etckeeper_git_email }}"
+
+# Check whether the repository already contains a commit.
+- name: Check etckeeper repository history
+  ansible.builtin.command:
+    argv:
+      - git
+      - -C
+      - /etc
+      - rev-parse
+      - --verify
+      - HEAD
+  register: etckeeper_head
+  changed_when: false
+  failed_when: false
+
+# Create the initial snapshot only when the repository has no commits.
+- name: Create initial etckeeper commit
+  ansible.builtin.command:
+    argv:
+      - etckeeper
+      - commit
+      - "{{ etckeeper_initial_commit_message }}"
+  when: etckeeper_head.rc != 0
+
+# Verify that the DNF5 integration package installed its action file.
+- name: Check DNF5 integration file
+  ansible.builtin.stat:
+    path: /etc/dnf/libdnf5-plugins/actions.d/etckeeper.actions
+  register: etckeeper_dnf5_action
+
+- name: Verify DNF5 integration
+  ansible.builtin.assert:
+    that:
+      - etckeeper_dnf5_action.stat.exists
+    fail_msg: >-
+      The etckeeper DNF5 integration file is missing.
+      Check the etckeeper-dnf5 package installation.
+
+# Enable or disable daily commits according to the role configuration.
+- name: Configure etckeeper daily timer
+  ansible.builtin.systemd_service:
+    name: etckeeper.timer
+    enabled: "{{ etckeeper_daily_autocommits | bool }}"
+    state: "{{ 'started' if etckeeper_daily_autocommits | bool else 'stopped' }}"

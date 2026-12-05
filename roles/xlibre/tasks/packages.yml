@@ -1,0 +1,35 @@
+---
+- name: Install XLibre and X11 utilities
+  vars:
+    xlibre_packages:
+      - xlibre-xserver-Xorg
+      - xlibre-xserver-common
+      - xlibre-xf86-input-libinput
+      - xorg-x11-xinit
+      - xorg-x11-xauth
+      - xclip
+      - xrandr
+      - xinput
+      - xset
+      - setxkbmap
+      - xmodmap
+      - xkbcomp
+      - xprop
+      - xdpyinfo
+      - xev
+      - xkill
+      - xhost
+      - xrdb
+
+  block:
+    - name: Install packages
+      ansible.builtin.dnf:
+        name: "{{ xlibre_packages }}"
+        state: present
+        allowerasing: true
+      environment: "{{ proxy_env }}"
+
+    - name: Verify installed packages
+      ansible.builtin.command:
+        argv: "{{ ['rpm', '-q'] + xlibre_packages }}"
+      changed_when: false
