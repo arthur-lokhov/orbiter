@@ -17,7 +17,7 @@
 
 - name: Install Kvantum theme configuration
   ansible.builtin.template:
-    src: kvantum.kvconfig.j2
+    src: kvantum-theme.kvconfig.j2
     dest: /usr/share/Kvantum/Orbiter-Dark/Orbiter-Dark.kvconfig
     owner: root
     group: root

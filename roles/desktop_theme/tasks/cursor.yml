@@ -1,36 +1,26 @@
 ---
-- name: Check whether Vimix cursor package is available
-  ansible.builtin.command:
-    argv:
-      - dnf
-      - repoquery
-      - --available
-      - --qf
-      - "%{name}"
-      - vimix-cursors
-  register: desktop_theme_cursor_query
-  changed_when: false
-  failed_when: false
-
 - name: Install Vimix cursor theme
-  ansible.builtin.dnf:
-    name: vimix-cursors
-    state: present
-  when: "'vimix-cursors' in desktop_theme_cursor_query.stdout_lines"
+  ansible.builtin.copy:
+    src: Vimix/
+    dest: /usr/share/icons/Vimix/
+    owner: root
+    group: root
+    directory_mode: "0755"
 
-- name: Select cursor theme
-  ansible.builtin.set_fact:
-    desktop_theme_cursor_name: >-
-      {{ 'Vimix' if 'vimix-cursors' in desktop_theme_cursor_query.stdout_lines else 'Adwaita' }}
-
-- name: Verify selected cursor theme
+- name: Verify Vimix cursor theme
   ansible.builtin.stat:
-    path: "/usr/share/icons/{{ desktop_theme_cursor_name }}/index.theme"
-  register: desktop_theme_cursor
+    path: /usr/share/icons/Vimix/index.theme
+  register: desktop_theme_vimix_index
 
-- name: Verify cursor theme installation
+- name: Validate Vimix cursor theme
   ansible.builtin.assert:
     that:
-      - desktop_theme_cursor.stat.exists
+      - desktop_theme_vimix_index.stat.exists
+      - desktop_theme_vimix_index.stat.isreg
     fail_msg: >-
-      Cursor theme {{ desktop_theme_cursor_name }} was not found.
+      Vimix cursor theme is incomplete:
+      /usr/share/icons/Vimix/index.theme is missing.
+
+- name: Select Vimix cursor theme
+  ansible.builtin.set_fact:
+    desktop_theme_cursor_name: Vimix
