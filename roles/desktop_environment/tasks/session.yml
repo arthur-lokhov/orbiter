@@ -7,6 +7,19 @@
     group: "{{ workstation_primary_group.stdout }}"
     mode: "0644"
 
+- name: Install i3 graphical session services
+  ansible.builtin.template:
+    src: "systemd/user/{{ item }}.service.j2"
+    dest: "{{ workstation_home }}/.config/systemd/user/{{ item }}.service"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_primary_group.stdout }}"
+    mode: "0644"
+  loop:
+    - sxhkd
+    - picom
+    - dunst
+    - xfce-polkit
+
 - name: Reload workstation user's systemd manager
   ansible.builtin.command:
     argv:

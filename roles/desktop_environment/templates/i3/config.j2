@@ -47,6 +47,7 @@ for_window [class="pavucontrol"] floating enable
 for_window [class="Nvidia-settings"] floating enable
 for_window [class="Kvantum Manager"] floating enable
 for_window [class="mpv"] floating enable
+for_window [class="Steam"] floating enable
 
 # Basic i3 controls
 bindsym $mod+Shift+q kill
@@ -107,14 +108,13 @@ bindsym $mod+Shift+9 move container to workspace number 9
 bindsym $mod+Shift+0 move container to workspace number 10
 
 # Startup
-exec --no-startup-id sxhkd -c ~/.config/sxhkd/sxhkdrc
-exec --no-startup-id picom --config ~/.config/picom/picom.conf
-exec --no-startup-id dunst
-exec --no-startup-id dex --autostart --environment i3
-exec --no-startup-id sh -c 'test -f "$HOME/wallpaper.jpg" && feh --bg-fill "$HOME/wallpaper.jpg"'
+exec_always --no-startup-id systemctl --user restart i3-session.target
 
-# PolicyKit authentication agent
-exec --no-startup-id /usr/libexec/xfce-polkit
+# XDG Autostart
+exec --no-startup-id dex --autostart --environment i3
+
+# Wallpaper
+exec --no-startup-id sh -c 'test -f "$HOME/wallpaper.jpg" && feh --bg-fill "$HOME/wallpaper.jpg"'
 
 # Status bar
 bar {

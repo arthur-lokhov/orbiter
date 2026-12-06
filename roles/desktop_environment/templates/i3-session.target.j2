@@ -5,3 +5,6 @@
 Description=i3 graphical session
 Wants=graphical-session.target
 After=graphical-session.target
+
+Wants=sxhkd.service picom.service dunst.service xfce-polkit.service
+After=sxhkd.service picom.service dunst.service xfce-polkit.service
