@@ -28,5 +28,11 @@
       - nvidia-driver
       - kmod-nvidia-open-dkms
       - nvidia-driver-cuda-libs
+      - nvidia-settings
     state: present
   register: nvidia_driver_packages
+  environment:
+    http_proxy: "{{ proxy_url }}"
+    https_proxy: "{{ proxy_url }}"
+    HTTP_PROXY: "{{ proxy_url }}"
+    HTTPS_PROXY: "{{ proxy_url }}"
