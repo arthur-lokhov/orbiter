@@ -23,6 +23,12 @@
         - xlibre
         - packages
 
+    - role: display_manager
+      tags:
+        - display_manager
+        - login
+        - packages
+
     - role: nvidia
       tags:
         - nvidia

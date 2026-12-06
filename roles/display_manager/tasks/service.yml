@@ -1,0 +1,50 @@
+---
+- name: Stop and disable Ly KMSCON service
+  ansible.builtin.systemd_service:
+    name: "ly-kmsconvt@{{ display_manager_vt }}.service"
+    enabled: false
+    state: stopped
+
+- name: Stop and disable KMSCON VT service
+  ansible.builtin.systemd_service:
+    name: "kmsconvt@{{ display_manager_vt }}.service"
+    enabled: false
+    state: stopped
+    masked: true
+
+- name: Remove Ly KMSCON service from multi-user target
+  ansible.builtin.file:
+    path: "/etc/systemd/system/multi-user.target.wants/ly-kmsconvt@{{ display_manager_vt }}.service"
+    state: absent
+
+- name: Remove explicit autovt override for display manager VT
+  ansible.builtin.file:
+    path: "/etc/systemd/system/autovt@{{ display_manager_vt }}.service"
+    state: absent
+
+- name: Reload systemd configuration
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Stop Getty on display manager VT
+  ansible.builtin.systemd_service:
+    name: "getty@{{ display_manager_vt }}.service"
+    enabled: false
+    state: stopped
+
+- name: Enable and start Ly on kernel VT
+  ansible.builtin.systemd_service:
+    name: "ly@{{ display_manager_vt }}.service"
+    enabled: true
+    state: started
+
+- name: Verify Ly service is active
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-active
+      - "ly@{{ display_manager_vt }}.service"
+  register: display_manager_service_status
+  changed_when: false
+  failed_when: display_manager_service_status.stdout | trim != "active"
+

@@ -1,0 +1,20 @@
+---
+- name: Configure Ly X11 server
+  ansible.builtin.lineinfile:
+    path: /etc/ly/config.ini
+    regexp: '^\s*x_cmd\s*='
+    line: "x_cmd = /usr/bin/X"
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+
+- name: Configure Ly X11 startup script
+  ansible.builtin.lineinfile:
+    path: /etc/ly/config.ini
+    regexp: '^\s*xinitrc\s*='
+    line: "xinitrc = ~/.xinitrc"
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true

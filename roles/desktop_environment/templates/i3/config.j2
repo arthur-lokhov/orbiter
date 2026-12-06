@@ -47,7 +47,7 @@ for_window [class="pavucontrol"] floating enable
 for_window [class="Nvidia-settings"] floating enable
 for_window [class="Kvantum Manager"] floating enable
 for_window [class="mpv"] floating enable
-for_window [class="Steam"] floating enable
+for_window [class="steam"] floating enable
 
 # Basic i3 controls
 bindsym $mod+Shift+q kill
@@ -108,7 +108,7 @@ bindsym $mod+Shift+9 move container to workspace number 9
 bindsym $mod+Shift+0 move container to workspace number 10
 
 # Startup
-exec_always --no-startup-id systemctl --user restart i3-session.target
+exec --no-startup-id systemctl --user start i3-session.target
 
 # XDG Autostart
 exec --no-startup-id dex --autostart --environment i3

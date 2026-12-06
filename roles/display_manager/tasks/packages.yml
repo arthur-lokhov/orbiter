@@ -1,0 +1,5 @@
+---
+- name: Install Ly
+  ansible.builtin.dnf:
+    name: ly
+    state: present

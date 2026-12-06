@@ -1,0 +1,18 @@
+---
+# Local HTTP proxy.
+proxy_enabled: true
+proxy_url: "http://127.0.0.1:10809"
+proxy_no_proxy: "localhost,127.0.0.1,::1"
+
+# Proxy environment for Ansible tasks.
+proxy_env: >-
+  {{
+    {} if not proxy_enabled | bool else {
+      'http_proxy': proxy_url,
+      'https_proxy': proxy_url,
+      'HTTP_PROXY': proxy_url,
+      'HTTPS_PROXY': proxy_url,
+      'no_proxy': proxy_no_proxy,
+      'NO_PROXY': proxy_no_proxy
+    }
+  }}

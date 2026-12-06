@@ -5,9 +5,5 @@
 - name: Install XLibre
   ansible.builtin.import_tasks: packages.yml
 
-- name: Configure system console
-  ansible.builtin.import_tasks: console.yml
-  when: xlibre_configure_console | bool
-
 - name: Configure X11 startup
   ansible.builtin.import_tasks: xinitrc.yml
