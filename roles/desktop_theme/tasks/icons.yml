@@ -1,0 +1,11 @@
+---
+- name: Verify Papirus Dark icon theme
+  ansible.builtin.stat:
+    path: /usr/share/icons/Papirus-Dark/index.theme
+  register: desktop_theme_papirus
+
+- name: Verify Papirus Dark installation
+  ansible.builtin.assert:
+    that:
+      - desktop_theme_papirus.stat.exists
+    fail_msg: "Papirus-Dark icon theme was not installed."

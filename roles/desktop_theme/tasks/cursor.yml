@@ -1,0 +1,36 @@
+---
+- name: Check whether Vimix cursor package is available
+  ansible.builtin.command:
+    argv:
+      - dnf
+      - repoquery
+      - --available
+      - --qf
+      - "%{name}"
+      - vimix-cursors
+  register: desktop_theme_cursor_query
+  changed_when: false
+  failed_when: false
+
+- name: Install Vimix cursor theme
+  ansible.builtin.dnf:
+    name: vimix-cursors
+    state: present
+  when: "'vimix-cursors' in desktop_theme_cursor_query.stdout_lines"
+
+- name: Select cursor theme
+  ansible.builtin.set_fact:
+    desktop_theme_cursor_name: >-
+      {{ 'Vimix' if 'vimix-cursors' in desktop_theme_cursor_query.stdout_lines else 'Adwaita' }}
+
+- name: Verify selected cursor theme
+  ansible.builtin.stat:
+    path: "/usr/share/icons/{{ desktop_theme_cursor_name }}/index.theme"
+  register: desktop_theme_cursor
+
+- name: Verify cursor theme installation
+  ansible.builtin.assert:
+    that:
+      - desktop_theme_cursor.stat.exists
+    fail_msg: >-
+      Cursor theme {{ desktop_theme_cursor_name }} was not found.

@@ -1,0 +1,120 @@
+---
+- name: Resolve desktop user account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: Define theme configuration homes
+  ansible.builtin.set_fact:
+    desktop_theme_homes:
+      - name: "{{ workstation_user }}"
+        path: "{{ ansible_facts.getent_passwd[workstation_user][4] }}"
+      - name: root
+        path: /root
+
+- name: Create theme configuration directories
+  ansible.builtin.file:
+    path: "{{ item.0.path }}/{{ item.1 }}"
+    state: directory
+    owner: "{{ item.0.name }}"
+    group: "{{ item.0.name }}"
+    mode: "0755"
+  loop: "{{ desktop_theme_homes | product([
+    '.config',
+    '.config/gtk-3.0',
+    '.config/gtk-4.0',
+    '.config/qt5ct',
+    '.config/qt6ct',
+    '.config/Kvantum',
+    '.config/environment.d'
+  ]) | list }}"
+  loop_control:
+    label: "{{ item.0.name }}:{{ item.1 }}"
+
+- name: Configure GTK 2
+  ansible.builtin.template:
+    src: gtkrc-2.0.j2
+    dest: "{{ item.path }}/.gtkrc-2.0"
+    owner: "{{ item.name }}"
+    group: "{{ item.name }}"
+    mode: "0644"
+  loop: "{{ desktop_theme_homes }}"
+
+- name: Configure GTK 3
+  ansible.builtin.template:
+    src: gtk-settings.ini.j2
+    dest: "{{ item.path }}/.config/gtk-3.0/settings.ini"
+    owner: "{{ item.name }}"
+    group: "{{ item.name }}"
+    mode: "0644"
+  loop: "{{ desktop_theme_homes }}"
+
+- name: Configure GTK 4
+  ansible.builtin.template:
+    src: gtk-settings.ini.j2
+    dest: "{{ item.path }}/.config/gtk-4.0/settings.ini"
+    owner: "{{ item.name }}"
+    group: "{{ item.name }}"
+    mode: "0644"
+  loop: "{{ desktop_theme_homes }}"
+
+- name: Configure Qt 5
+  ansible.builtin.template:
+    src: qt5ct.conf.j2
+    dest: "{{ item.path }}/.config/qt5ct/qt5ct.conf"
+    owner: "{{ item.name }}"
+    group: "{{ item.name }}"
+    mode: "0644"
+  loop: "{{ desktop_theme_homes }}"
+
+- name: Configure Qt 6
+  ansible.builtin.template:
+    src: qt6ct.conf.j2
+    dest: "{{ item.path }}/.config/qt6ct/qt6ct.conf"
+    owner: "{{ item.name }}"
+    group: "{{ item.name }}"
+    mode: "0644"
+  loop: "{{ desktop_theme_homes }}"
+
+- name: Configure Kvantum
+  ansible.builtin.template:
+    src: kvantum.kvconfig.j2
+    dest: "{{ item.path }}/.config/Kvantum/kvantum.kvconfig"
+    owner: "{{ item.name }}"
+    group: "{{ item.name }}"
+    mode: "0644"
+  loop: "{{ desktop_theme_homes }}"
+
+- name: Configure desktop environment variables
+  ansible.builtin.template:
+    src: environment.conf.j2
+    dest: "{{ item.path }}/.config/environment.d/90-desktop-theme.conf"
+    owner: "{{ item.name }}"
+    group: "{{ item.name }}"
+    mode: "0644"
+  loop: "{{ desktop_theme_homes }}"
+
+- name: Configure X11 cursor resources
+  ansible.builtin.template:
+    src: xresources.j2
+    dest: "{{ item.path }}/.Xresources"
+    owner: "{{ item.name }}"
+    group: "{{ item.name }}"
+    mode: "0644"
+  loop: "{{ desktop_theme_homes }}"
+
+- name: Create system default cursor directory
+  ansible.builtin.file:
+    path: /usr/share/icons/default
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure system default cursor
+  ansible.builtin.template:
+    src: cursor-index.theme.j2
+    dest: /usr/share/icons/default/index.theme
+    owner: root
+    group: root
+    mode: "0644"

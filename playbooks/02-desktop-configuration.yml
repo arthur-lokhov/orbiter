@@ -43,3 +43,9 @@
         - i3
         - themes
         - packages
+
+    - role: desktop_theme
+      tags:
+        - desktop_theme
+        - desktop
+        - themes
