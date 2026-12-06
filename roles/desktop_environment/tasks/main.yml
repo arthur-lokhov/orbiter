@@ -28,3 +28,6 @@
 
 - name: Configure desktop environment
   ansible.builtin.import_tasks: configuration.yml
+
+- name: Configure graphical session lifecycle
+  ansible.builtin.import_tasks: session.yml
