@@ -1,0 +1,50 @@
+---
+- name: Gather installed package information
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Verify full FFmpeg installation
+  ansible.builtin.assert:
+    that:
+      - "'ffmpeg' in ansible_facts.packages"
+      - "'ffmpeg-free' not in ansible_facts.packages"
+      - "'ffmpeg-libs' in ansible_facts.packages"
+    fail_msg: >-
+      The RPM Fusion FFmpeg installation is incomplete.
+      Check DNF package conflicts and repository availability.
+
+- name: Inspect FFmpeg version
+  ansible.builtin.command:
+    argv:
+      - ffmpeg
+      - -version
+  register: media_ffmpeg_version
+  changed_when: false
+
+- name: Inspect FFmpeg encoders
+  ansible.builtin.command:
+    argv:
+      - ffmpeg
+      - -hide_banner
+      - -encoders
+  register: media_ffmpeg_encoders
+  changed_when: false
+
+- name: Verify H.264 and HEVC software encoders
+  ansible.builtin.assert:
+    that:
+      - "'libx264' in media_ffmpeg_encoders.stdout"
+      - "'libx265' in media_ffmpeg_encoders.stdout"
+    fail_msg: >-
+      Expected libx264 and libx265 encoders were not found.
+      Verify that RPM Fusion FFmpeg is installed correctly.
+
+- name: Display FFmpeg version
+  ansible.builtin.debug:
+    msg: "{{ media_ffmpeg_version.stdout_lines[0] }}"
+
+- name: Report NVIDIA NVENC availability
+  ansible.builtin.debug:
+    msg: >-
+      NVENC encoder availability:
+      {{ 'available' if 'h264_nvenc' in media_ffmpeg_encoders.stdout else 'not detected' }}

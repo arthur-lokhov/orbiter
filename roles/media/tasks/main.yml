@@ -1,0 +1,25 @@
+---
+- name: Verify target operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_facts["distribution"] == "Fedora"
+      - ansible_facts["distribution_major_version"] == "45"
+    fail_msg: >-
+      The media role currently targets Fedora 45.
+      Detected {{ ansible_facts["distribution"] }}
+      {{ ansible_facts["distribution_version"] }}.
+  tags:
+    - media
+    - media_repositories
+    - media_codecs
+    - media_applications
+    - media_validation
+
+- name: Install multimedia codecs
+  ansible.builtin.import_tasks: codecs.yml
+
+- name: Install media applications
+  ansible.builtin.import_tasks: applications.yml
+
+- name: Validate multimedia environment
+  ansible.builtin.import_tasks: validation.yml

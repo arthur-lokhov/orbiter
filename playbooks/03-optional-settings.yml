@@ -23,3 +23,7 @@
         - gamerun
         - packages
 
+    - role: media
+      tags:
+        - media
+        - packages
