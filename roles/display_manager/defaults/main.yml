@@ -1,3 +1,6 @@
 ---
-# Display manager virtual terminal.
-display_manager_vt: "tty1"
+# Display manager packages. Package names track the distribution.
+display_manager_package_sets:
+  - name: Ly display manager
+    packages:
+      - ly

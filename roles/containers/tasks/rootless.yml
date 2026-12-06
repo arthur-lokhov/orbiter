@@ -1,24 +1,19 @@
 ---
-- name: Resolve container user information
-  ansible.builtin.getent:
-    database: passwd
-    key: "{{ workstation_user }}"
-
 - name: Ensure user systemd and Quadlet directories exist
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: "{{ workstation_user }}"
-    group: "{{ getent_passwd[workstation_user][3] }}"
+    group: "{{ workstation_group }}"
     mode: "0700"
   loop:
-    - "{{ getent_passwd[workstation_user][4] }}/.config"
-    - "{{ getent_passwd[workstation_user][4] }}/.config/containers"
-    - "{{ getent_passwd[workstation_user][4] }}/.config/containers/systemd"
-    - "{{ getent_passwd[workstation_user][4] }}/.config/systemd"
-    - "{{ getent_passwd[workstation_user][4] }}/.config/systemd/user"
+    - "{{ workstation_home }}/.config"
+    - "{{ workstation_home }}/.config/containers"
+    - "{{ workstation_home }}/.config/containers/systemd"
+    - "{{ workstation_home }}/.config/systemd"
+    - "{{ workstation_home }}/.config/systemd/user"
 
-- name: Check user lingering state
+- name: Check the user lingering state
   ansible.builtin.command:
     argv:
       - loginctl
@@ -37,4 +32,3 @@
       - enable-linger
       - "{{ workstation_user }}"
   when: containers_linger.stdout != "yes"
-  changed_when: true

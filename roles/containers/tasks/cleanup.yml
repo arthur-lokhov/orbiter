@@ -1,32 +1,34 @@
 ---
-- name: Deploy Podman image cleanup service
+- name: Deploy the Podman image cleanup service
   ansible.builtin.template:
     src: orbiter-podman-image-prune.service.j2
-    dest: "{{ getent_passwd[workstation_user][4] }}/.config/systemd/user/orbiter-podman-image-prune.service"
+    dest: "{{ workstation_home }}/.config/systemd/user/orbiter-podman-image-prune.service"
     owner: "{{ workstation_user }}"
-    group: "{{ getent_passwd[workstation_user][3] }}"
+    group: "{{ workstation_group }}"
     mode: "0600"
-  register: containers_cleanup_service
 
-- name: Deploy Podman image cleanup timer
+- name: Deploy the Podman image cleanup timer
   ansible.builtin.template:
     src: orbiter-podman-image-prune.timer.j2
-    dest: "{{ getent_passwd[workstation_user][4] }}/.config/systemd/user/orbiter-podman-image-prune.timer"
+    dest: "{{ workstation_home }}/.config/systemd/user/orbiter-podman-image-prune.timer"
     owner: "{{ workstation_user }}"
-    group: "{{ getent_passwd[workstation_user][3] }}"
+    group: "{{ workstation_group }}"
     mode: "0600"
-  register: containers_cleanup_timer
 
-- name: Reload user systemd manager
-  ansible.builtin.systemd_service:
-    daemon_reload: true
-    scope: user
+- name: Reload the workstation user systemd manager
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - daemon-reload
+  become: true
   become_user: "{{ workstation_user }}"
   environment:
-    XDG_RUNTIME_DIR: "/run/user/{{ getent_passwd[workstation_user][2] }}"
-    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ getent_passwd[workstation_user][2] }}/bus"
+    XDG_RUNTIME_DIR: "/run/user/{{ workstation_uid }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ workstation_uid }}/bus"
+  changed_when: false
 
-- name: Enable and start Podman image cleanup timer
+- name: Enable and start the Podman image cleanup timer
   ansible.builtin.systemd_service:
     name: orbiter-podman-image-prune.timer
     enabled: true
@@ -34,5 +36,5 @@
     scope: user
   become_user: "{{ workstation_user }}"
   environment:
-    XDG_RUNTIME_DIR: "/run/user/{{ getent_passwd[workstation_user][2] }}"
-    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ getent_passwd[workstation_user][2] }}/bus"
+    XDG_RUNTIME_DIR: "/run/user/{{ workstation_uid }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ workstation_uid }}/bus"

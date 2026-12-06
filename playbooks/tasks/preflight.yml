@@ -1,0 +1,15 @@
+---
+# Shared preflight checks. Imported by every playbook with the "always" tag.
+- name: Verify target operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == workstation_os_distribution
+      - ansible_facts['distribution_major_version'] == workstation_os_major_version
+    fail_msg: >-
+      This playbook targets {{ workstation_os_distribution }}
+      {{ workstation_os_major_version }}. Detected
+      {{ ansible_facts['distribution'] }}
+      {{ ansible_facts['distribution_version'] }}.
+    success_msg: >-
+      Target is {{ workstation_os_distribution }}
+      {{ workstation_os_major_version }}.

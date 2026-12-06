@@ -1,17 +1,12 @@
 ---
-# Packages required for etckeeper and Git-based version control.
-etckeeper_packages:
-  - git
-  - etckeeper
-  - etckeeper-dnf5
-
-# Local Git identity used for commits in /etc.
-etckeeper_git_name: "Razorwing Configuration Manager"
-etckeeper_git_email: "root@razorwing.local"
+# Packages that provide etckeeper and its DNF5 integration. Names track the
+# distribution and therefore live in defaults.
+etckeeper_package_sets:
+  - name: etckeeper and Git integration
+    packages:
+      - git
+      - etckeeper
+      - etckeeper-dnf5
 
 # Message used for the initial repository commit.
-etckeeper_initial_commit_message: "Initial Razorwing configuration"
-
-# Daily commits are disabled to keep the history intentional.
-# Package-manager transactions are handled separately by the DNF5 plugin.
-etckeeper_daily_autocommits: false
+etckeeper_initial_commit_message: "Initial Orbiter configuration"

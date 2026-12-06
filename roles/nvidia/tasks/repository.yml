@@ -1,11 +1,12 @@
 ---
-- name: Configure official NVIDIA repository
+- name: Configure the official NVIDIA repository
   ansible.builtin.get_url:
     url: "https://developer.download.nvidia.com/compute/cuda/repos/{{ nvidia_repository_distribution }}/{{ nvidia_repository_arch }}/cuda-{{ nvidia_repository_distribution }}.repo"
     dest: "/etc/yum.repos.d/cuda-{{ nvidia_repository_distribution }}.repo"
     owner: root
     group: root
     mode: "0644"
+  environment: "{{ proxy_env }}"
 
 - name: Refresh DNF repository metadata
   ansible.builtin.command:
@@ -14,4 +15,3 @@
       - clean
       - expire-cache
   changed_when: false
-

@@ -1,10 +1,10 @@
 ---
-# Local HTTP proxy.
+# Local HTTP proxy used by every network and installation task.
 proxy_enabled: true
 proxy_url: "http://127.0.0.1:10809"
 proxy_no_proxy: "localhost,127.0.0.1,::1"
 
-# Proxy environment for Ansible tasks.
+# Normalized proxy environment inherited by the playbooks.
 proxy_env: >-
   {{
     {} if not proxy_enabled | bool else {

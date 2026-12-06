@@ -1,0 +1,39 @@
+---
+- name: Verify installed XLibre packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            vars[ansible_role_name ~ '_package_sets']
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
+
+- name: Verify the XLibre COPR repository file
+  ansible.builtin.stat:
+    path: "{{ xlibre_copr_repo_file }}"
+  register: xlibre_copr_repo
+
+- name: Assert the XLibre COPR repository is enabled
+  ansible.builtin.assert:
+    that:
+      - xlibre_copr_repo.stat.exists
+    fail_msg: The XLibre COPR repository file is missing.
+
+- name: Verify the X11 session startup file
+  ansible.builtin.stat:
+    path: "{{ workstation_home }}/.xinitrc"
+  register: xlibre_xinitrc
+
+- name: Assert the X11 session startup file is executable
+  ansible.builtin.assert:
+    that:
+      - xlibre_xinitrc.stat.exists
+      - xlibre_xinitrc.stat.isreg
+      - xlibre_xinitrc.stat.executable
+    fail_msg: ~/.xinitrc is missing or not executable.

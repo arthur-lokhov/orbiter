@@ -1,0 +1,79 @@
+---
+- name: Verify the Xray binary
+  ansible.builtin.stat:
+    path: "{{ xray_binary_path }}"
+  register: xray_binary_validation
+
+- name: Verify the Xray configuration
+  ansible.builtin.stat:
+    path: "{{ xray_config_path }}"
+  register: xray_config_validation
+  when: xray_manage_config | bool
+
+- name: Assert the Xray installation is complete
+  ansible.builtin.assert:
+    that:
+      - xray_binary_validation.stat.exists
+      - xray_binary_validation.stat.isreg
+      - not (xray_manage_config | bool) or xray_config_validation.stat.exists
+    fail_msg: Xray binary or configuration is missing.
+
+- name: Verify the Xray service is active
+  when: xray_service_enabled | bool
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-active
+      - xray.service
+  register: xray_service_status
+  changed_when: false
+  failed_when: xray_service_status.stdout | trim != "active"
+
+- name: Wait for the Xray proxy port to open
+  when: proxy_enabled | default(false) | bool
+  ansible.builtin.wait_for:
+    host: "{{ proxy_url | urlsplit('hostname') }}"
+    port: "{{ proxy_url | urlsplit('port') | int }}"
+    timeout: 5
+
+# curl is used instead of uri because the uri module does not reliably handle
+# HTTPS through an HTTP proxy and may fail with "Connection reset".
+- name: Query the exit IP through the proxy
+  when: proxy_enabled | default(false) | bool
+  ansible.builtin.command:
+    argv:
+      - curl
+      - --fail
+      - --silent
+      - --show-error
+      - --max-time
+      - "10"
+      - --proxy
+      - "{{ proxy_url }}"
+      - "https://ipinfo.io/json"
+  register: xray_proxy_response
+  changed_when: false
+  retries: 5
+  delay: 3
+  until: xray_proxy_response.rc == 0
+
+- name: Parse the exit city from the proxy response
+  when: proxy_enabled | default(false) | bool
+  ansible.builtin.command:
+    argv:
+      - jq
+      - -r
+      - .city
+    stdin: "{{ xray_proxy_response.stdout }}"
+  register: xray_proxy_city
+  changed_when: false
+
+- name: Verify the proxy exits through Amsterdam
+  when: proxy_enabled | default(false) | bool
+  ansible.builtin.assert:
+    that:
+      - xray_proxy_city.stdout == 'Amsterdam'
+    fail_msg: >-
+      Expected the proxy exit city to be Amsterdam, got
+      "{{ xray_proxy_city.stdout }}".
+    success_msg: "Proxy exit city is Amsterdam."

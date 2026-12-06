@@ -1,9 +1,14 @@
 ---
-# Whether Ansible should deploy the configuration file to xray_config_path
-xray_manage_config: true
+# Xray release script and standard paths. These track the upstream project
+# and only change when Xray changes its installation layout.
+xray_package_sets:
+  - name: Xray prerequisites
+    packages:
+      - curl
+      - tar
+      - jq
 
-# Whether to enable and start the xray service
-xray_service_enabled: true
-
-# Standard path used by the systemd unit created by the official install script
+xray_install_url: "https://github.com/XTLS/Xray-install/raw/main/install-release.sh"
+xray_installer_path: "/tmp/orbiter-xray-install-release.sh"
+xray_binary_path: "/usr/local/bin/xray"
 xray_config_path: "/usr/local/etc/xray/config.json"

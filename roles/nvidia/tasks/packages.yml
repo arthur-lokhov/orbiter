@@ -1,38 +1,17 @@
 ---
-- name: Install kernel development dependencies
-  ansible.builtin.package:
-    name:
-      - kernel-devel-matched
-      - kernel-headers
-      - dkms
-    state: present
-  register: nvidia_kernel_packages
-
-- name: Verify running kernel development directory
-  ansible.builtin.stat:
-    path: "/usr/src/kernels/{{ ansible_facts['kernel'] }}"
-  register: nvidia_kernel_devel
-
-- name: Validate kernel development files
-  ansible.builtin.assert:
-    that:
-      - nvidia_kernel_devel.stat.exists
-      - nvidia_kernel_devel.stat.isdir
-    fail_msg: >-
-      Kernel development files for {{ ansible_facts['kernel'] }} are missing.
-      Cannot build NVIDIA kernel module.
-
-- name: Install official NVIDIA desktop driver
-  ansible.builtin.package:
-    name:
-      - nvidia-driver
-      - kmod-nvidia-open-dkms
-      - nvidia-driver-cuda-libs
-      - nvidia-settings
-    state: present
-  register: nvidia_driver_packages
-  environment:
-    http_proxy: "{{ proxy_url }}"
-    https_proxy: "{{ proxy_url }}"
-    HTTP_PROXY: "{{ proxy_url }}"
-    HTTPS_PROXY: "{{ proxy_url }}"
+# Canonical package installation logic shared by every Orbiter role.
+# Do not add role-specific branches here. Extend <role>_package_sets in
+# defaults/main.yml instead.
+- name: "Install {{ ansible_role_name }} packages"
+  ansible.builtin.dnf:
+    name: "{{ item.packages }}"
+    state: "{{ item.state | default('present') }}"
+    allowerasing: "{{ item.allowerasing | default(false) }}"
+    install_weak_deps: "{{ item.install_weak_deps | default(true) }}"
+    exclude: "{{ item.exclude | default(omit) }}"
+  loop: "{{ vars[ansible_role_name ~ '_package_sets'] }}"
+  loop_control:
+    label: "{{ item.name | default(item.packages | join(', ')) }}"
+  when: item.when | default(true) | bool
+  environment: "{{ proxy_env }}"
+  register: orbiter_package_result

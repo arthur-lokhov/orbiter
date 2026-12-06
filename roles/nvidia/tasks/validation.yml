@@ -1,4 +1,39 @@
 ---
+- name: Verify installed NVIDIA packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            vars[ansible_role_name ~ '_package_sets']
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
+
+- name: Read the NVIDIA kernel module license
+  ansible.builtin.command:
+    argv:
+      - modinfo
+      - -k
+      - "{{ ansible_facts['kernel'] }}"
+      - -F
+      - license
+      - nvidia
+  register: nvidia_module_license
+  changed_when: false
+
+- name: Verify the Open Kernel Module license
+  ansible.builtin.assert:
+    that:
+      - "'Dual MIT/GPL' in nvidia_module_license.stdout"
+    fail_msg: >-
+      Expected the NVIDIA Open Kernel Module license.
+      Detected: {{ nvidia_module_license.stdout }}
+
 - name: Check DKMS status
   ansible.builtin.command:
     argv:
@@ -11,26 +46,27 @@
   ansible.builtin.debug:
     var: nvidia_dkms_status.stdout_lines
 
-- name: Set NVIDIA reboot requirement
+- name: Set the NVIDIA reboot requirement
   ansible.builtin.set_fact:
     nvidia_reboot_required: >-
       {{
-        (nvidia_kernel_packages.changed | default(false))
-        or
-        (nvidia_driver_packages.changed | default(false))
-        or
-        (nvidia_dkms_build.changed | default(false))
-        or
-        (nvidia_modprobe_config.changed | default(false))
-        or
-        (nvidia_nouveau_active | default(false))
+        (
+          (orbiter_package_result | default({'results': []})).results
+          | default([])
+          | selectattr('changed', 'equalto', true)
+          | list
+          | length
+        ) > 0
+        or (nvidia_dkms_build.changed | default(false))
+        or (nvidia_modprobe_config.changed | default(false))
+        or (nvidia_nouveau_active | default(false))
       }}
 
-- name: Display NVIDIA installation result
+- name: Display the NVIDIA installation result
   ansible.builtin.debug:
     msg:
       - "NVIDIA GPU detected."
-      - 'Kernel: {{ ansible_facts["kernel"] }}'
+      - "Kernel: {{ ansible_facts['kernel'] }}"
       - "Module license: {{ nvidia_module_license.stdout }}"
       - "Nouveau active: {{ nvidia_nouveau_active }}"
       - "DKMS status: {{ nvidia_dkms_status.stdout }}"

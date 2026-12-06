@@ -1,0 +1,7 @@
+---
+- name: Add the workstation user to the GameMode group
+  ansible.builtin.user:
+    name: "{{ workstation_user }}"
+    groups:
+      - "{{ gamerun_gamemode_group }}"
+    append: true

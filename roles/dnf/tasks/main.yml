@@ -1,12 +1,34 @@
 ---
-- name: Configure DNF
-  ansible.builtin.import_tasks: configure.yml
+- name: Install DNF5 packages
+  ansible.builtin.import_tasks: packages.yml
+  tags:
+    - dnf:packages
+    - dnf:install
 
-- name: Configure repositories
+- name: Configure DNF5
+  ansible.builtin.import_tasks: configure.yml
+  tags:
+    - dnf:configure
+
+- name: Configure DNF repositories
   ansible.builtin.import_tasks: repositories.yml
+  tags:
+    - dnf:repositories
 
 - name: Configure RPM Fusion
   ansible.builtin.import_tasks: rpmfusion.yml
+  tags:
+    - dnf:rpmfusion
 
 - name: Configure automatic updates
   ansible.builtin.import_tasks: automatic.yml
+  tags:
+    - dnf:automatic
+
+- name: Apply pending DNF handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Validate DNF configuration
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - dnf:validation

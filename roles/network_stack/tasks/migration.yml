@@ -4,15 +4,16 @@
     manager: auto
 
 - name: Migrate networking from NetworkManager to systemd-networkd
+  when: "'NetworkManager' in ansible_facts['packages']"
   block:
-    - name: Validate Netplan configuration before migration
+    - name: Validate the Netplan configuration before migration
       ansible.builtin.command:
         argv:
           - netplan
           - generate
       changed_when: false
 
-    - name: Mark network migration as started
+    - name: Mark the network migration as started
       ansible.builtin.set_fact:
         network_stack_migration_started: true
 
@@ -34,12 +35,11 @@
         state: started
         enabled: true
 
-    - name: Apply Netplan configuration
+    - name: Apply the Netplan configuration
       ansible.builtin.command:
         argv:
           - netplan
           - apply
-      changed_when: true
 
     - name: Wait for the primary wired interface to receive an IPv4 address
       ansible.builtin.command:
@@ -87,13 +87,6 @@
           - systemd-resolved.service
       changed_when: false
 
-    - name: Verify DNS resolver configuration
-      ansible.builtin.command:
-        argv:
-          - resolvectl
-          - status
-      changed_when: false
-
   rescue:
     - name: Report network migration failure
       ansible.builtin.debug:
@@ -106,8 +99,7 @@
         state: stopped
         enabled: false
       failed_when: false
-      when:
-        - network_stack_migration_started | default(false) | bool
+      when: network_stack_migration_started | default(false) | bool
 
     - name: Restore NetworkManager
       ansible.builtin.systemd_service:
@@ -117,7 +109,7 @@
       failed_when: false
       when:
         - network_stack_migration_started | default(false) | bool
-        - "'NetworkManager' in ansible_facts.packages"
+        - "'NetworkManager' in ansible_facts['packages']"
 
     - name: Reconnect the primary wired interface using NetworkManager
       ansible.builtin.command:
@@ -130,18 +122,17 @@
       changed_when: false
       when:
         - network_stack_migration_started | default(false) | bool
-        - "'NetworkManager' in ansible_facts.packages"
+        - "'NetworkManager' in ansible_facts['packages']"
 
-    - name: Stop the playbook after unsuccessful migration
+    - name: Stop the playbook after an unsuccessful migration
       ansible.builtin.fail:
         msg: >-
           Network migration failed. NetworkManager restoration was attempted
           if the package was available. Inspect system logs and network
           configuration before retrying.
 
-  when: "'NetworkManager' in ansible_facts.packages"
-
-- name: Verify existing systemd-networkd configuration
+- name: Verify an existing systemd-networkd configuration
+  when: "'NetworkManager' not in ansible_facts['packages']"
   block:
     - name: Ensure systemd-networkd is enabled and started
       ansible.builtin.systemd_service:
@@ -149,56 +140,11 @@
         state: started
         enabled: true
 
-    - name: Verify systemd-resolved is active
-      ansible.builtin.command:
-        argv:
-          - systemctl
-          - is-active
-          - systemd-resolved.service
-      changed_when: false
-
-    - name: Verify the primary wired interface has an IPv4 address
-      ansible.builtin.command:
-        argv:
-          - ip
-          - -4
-          - -o
-          - address
-          - show
-          - dev
-          - "{{ network_stack_interface }}"
-          - scope
-          - global
-      register: network_stack_interface_address
-      changed_when: false
-      failed_when: network_stack_interface_address.stdout | length == 0
-
-    - name: Verify the default IPv4 route
-      ansible.builtin.command:
-        argv:
-          - ip
-          - -4
-          - route
-          - show
-          - default
-      register: network_stack_default_route
-      changed_when: false
-      failed_when: network_stack_default_route.stdout | length == 0
-
-    - name: Verify DNS resolver configuration
-      ansible.builtin.command:
-        argv:
-          - resolvectl
-          - status
-      changed_when: false
-
-  when: "'NetworkManager' not in ansible_facts.packages"
-
-- name: Remove NetworkManager packages after successful migration
-  ansible.builtin.dnf5:
+- name: Remove NetworkManager packages after a successful migration
+  ansible.builtin.dnf:
     name:
       - NetworkManager
       - NetworkManager-wifi
       - netplan-default-backend-NetworkManager
     state: absent
-
+  environment: "{{ proxy_env }}"

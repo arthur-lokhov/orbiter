@@ -1,0 +1,14 @@
+---
+# Rootless container tools. Package names track the distribution.
+containers_package_sets:
+  - name: Rootless container tools
+    packages:
+      - podman
+      - podman-compose
+      - buildah
+      - skopeo
+      - crun
+      - netavark
+      - aardvark-dns
+      - passt
+      - fuse-overlayfs

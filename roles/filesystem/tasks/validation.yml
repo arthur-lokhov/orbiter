@@ -1,0 +1,43 @@
+---
+- name: Verify installed filesystem packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            vars[ansible_role_name ~ '_package_sets']
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
+
+- name: Verify the ZRAM generator configuration
+  ansible.builtin.stat:
+    path: /etc/systemd/zram-generator.conf
+  register: filesystem_zram_config
+
+- name: Assert the ZRAM generator configuration exists
+  ansible.builtin.assert:
+    that:
+      - filesystem_zram_config.stat.exists
+      - filesystem_zram_config.stat.isreg
+    fail_msg: The ZRAM generator configuration is missing.
+
+- name: Read the fstrim timer state
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-enabled
+      - fstrim.timer
+  register: filesystem_fstrim_timer
+  changed_when: false
+  failed_when: false
+
+- name: Assert the fstrim timer is enabled
+  ansible.builtin.assert:
+    that:
+      - filesystem_fstrim_timer.stdout == 'enabled'
+    fail_msg: The fstrim timer is not enabled.

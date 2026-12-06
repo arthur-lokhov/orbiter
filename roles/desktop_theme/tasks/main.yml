@@ -1,18 +1,41 @@
 ---
 - name: Install desktop theme packages
   ansible.builtin.import_tasks: packages.yml
+  tags:
+    - desktop_theme:packages
+    - desktop_theme:install
 
-- name: Generate GTK theme
+- name: Install optional desktop theme packages
+  ansible.builtin.import_tasks: optional_packages.yml
+  tags:
+    - desktop_theme:optional_packages
+
+- name: Generate the GTK theme
   ansible.builtin.import_tasks: themix.yml
+  tags:
+    - desktop_theme:themix
 
-- name: Configure Kvantum theme
+- name: Configure the Kvantum theme
   ansible.builtin.import_tasks: kvantum.yml
+  tags:
+    - desktop_theme:kvantum
 
-- name: Configure icon theme
+- name: Configure the icon theme
   ansible.builtin.import_tasks: icons.yml
+  tags:
+    - desktop_theme:icons
 
-- name: Configure cursor theme
+- name: Configure the cursor theme
   ansible.builtin.import_tasks: cursor.yml
+  tags:
+    - desktop_theme:cursor
 
 - name: Configure desktop theme settings
   ansible.builtin.import_tasks: settings.yml
+  tags:
+    - desktop_theme:settings
+
+- name: Validate the desktop theme
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - desktop_theme:validation

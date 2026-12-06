@@ -1,0 +1,8 @@
+---
+- name: Configure the X11 session startup
+  ansible.builtin.template:
+    src: xinitrc.j2
+    dest: "{{ workstation_home }}/.xinitrc"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0755"

@@ -1,0 +1,33 @@
+---
+- name: Check whether the Xray binary is installed
+  ansible.builtin.stat:
+    path: "{{ xray_binary_path }}"
+  register: xray_binary
+
+- name: Install Xray from the upstream release script
+  block:
+    - name: Download the upstream Xray installer
+      when: not xray_binary.stat.exists
+      ansible.builtin.get_url:
+        url: "{{ xray_install_url }}"
+        dest: "{{ xray_installer_path }}"
+        owner: root
+        group: root
+        mode: "0755"
+        force: true
+      environment: "{{ proxy_env }}"
+
+    - name: Run the upstream Xray installer
+      when: not xray_binary.stat.exists
+      ansible.builtin.command:
+        argv:
+          - "{{ xray_installer_path }}"
+          - install
+      args:
+        creates: "{{ xray_binary_path }}"
+      notify: Restart Xray
+  always:
+    - name: Remove the temporary Xray installer
+      ansible.builtin.file:
+        path: "{{ xray_installer_path }}"
+        state: absent

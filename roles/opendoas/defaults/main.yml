@@ -1,16 +1,12 @@
 ---
-# OpenDoas access rules.
-opendoas_config:
-  - permit: persist
-    setenv:
-      - PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin
-      - LANG
-      - LC_ALL
-      - XAUTHORITY
-      - SUDO_UID
-      - SUDO_GID
-      - SUDO_USER
-    identity: ":wheel"
+# OpenDoas package and sudo compatibility shim. Upstream versions and package
+# names live in defaults.
+opendoas_package_sets:
+  - name: OpenDoas
+    packages:
+      - opendoas
 
-# sudo compatibility shim.
 opendoas_sudo_shim_version: "0.2.0"
+opendoas_sudo_shim_path: "/usr/local/bin/sudo"
+opendoas_sudo_shim_url: >-
+  https://raw.githubusercontent.com/jirutka/doas-sudo-shim/v{{ opendoas_sudo_shim_version }}/sudo

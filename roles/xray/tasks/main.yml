@@ -1,150 +1,29 @@
 ---
-# Install the packages required by the Xray installation flow.
 - name: Install Xray prerequisites
-  ansible.builtin.dnf5:
-    name:
-      - curl
-      - tar
-      - jq
-    state: present
+  ansible.builtin.import_tasks: packages.yml
+  tags:
+    - xray:packages
+    - xray:install
 
-# Detect an existing installation so the download and install steps can be skipped.
-- name: Check whether the Xray binary is already installed
-  ansible.builtin.stat:
-    path: /usr/local/bin/xray
-  register: xray_binary
+- name: Install Xray
+  ansible.builtin.import_tasks: install.yml
+  tags:
+    - xray:install
 
-# Fetch the upstream installer only when Xray is not present yet.
-- name: Download the official Xray install script
-  ansible.builtin.get_url:
-    url: https://github.com/XTLS/Xray-install/raw/main/install-release.sh
-    dest: /tmp/install-release.sh
-    mode: "0755"
-  when: not xray_binary.stat.exists
+- name: Configure Xray
+  ansible.builtin.import_tasks: configure.yml
+  tags:
+    - xray:configure
 
-# Run the installer; the script creates the xray user and the unit file.
-- name: Install Xray using the downloaded script
-  ansible.builtin.command:
-    argv:
-      - /tmp/install-release.sh
-      - install
-  args:
-    creates: /usr/local/bin/xray
-  when: not xray_binary.stat.exists
-  register: xray_install
+- name: Manage the Xray service
+  ansible.builtin.import_tasks: service.yml
+  tags:
+    - xray:service
 
-# The installer is re-fetched on each fresh install, so drop the local copy.
-- name: Remove the temporary install script
-  ansible.builtin.file:
-    path: /tmp/install-release.sh
-    state: absent
+- name: Apply pending Xray handlers
+  ansible.builtin.meta: flush_handlers
 
-# Ensure the configuration directory exists with the ownership expected by the service.
-- name: Ensure the Xray configuration directory exists
-  ansible.builtin.file:
-    path: "{{ xray_config_path | dirname }}"
-    state: directory
-    owner: root
-    group: xray
-    mode: "0750"
-  when: xray_manage_config | bool
-
-# Deploy the Vault-encrypted config and validate it before replacing the live one.
-- name: Deploy the Vault-encrypted Xray configuration
-  ansible.builtin.copy:
-    src: config.json
-    dest: "{{ xray_config_path }}"
-    owner: root
-    group: xray
-    mode: "0640"
-    validate: "/usr/local/bin/xray run -test -c %s"
-  when: xray_manage_config | bool
-  register: xray_config
-
-# Restart immediately when the config changed OR when the binary was just installed.
-# This guarantees the running service always matches the file on disk before
-# proceeding to the proxy checks.
-- name: Restart Xray to apply the deployed configuration
-  when: xray_config is changed or xray_install is changed | default(false)
-  ansible.builtin.systemd_service:
-    name: xray
-    state: restarted
-    daemon_reload: true
-
-# Ensure the log directory exists with the ownership expected by the service.
-- name: Ensure the Xray log directory exists
-  ansible.builtin.file:
-    path: /var/log/xray
-    state: directory
-    owner: xray
-    group: xray
-    mode: "0700"
-
-# Make sure the service is enabled and running.
-- name: Ensure the Xray service is enabled and started
-  ansible.builtin.systemd_service:
-    name: xray
-    state: started
-    enabled: "{{ xray_service_enabled }}"
-    daemon_reload: true
-
-# --- Proxy Checks ---
-
-# Force a restart right before checks if proxy is enabled.
-# This acts as a safety net to ensure Xray has fully loaded the config
-# and established the VLESS tunnel before we start testing.
-- name: Ensure Xray is freshly restarted before proxy checks
-  ansible.builtin.systemd_service:
-    name: xray
-    state: restarted
-    daemon_reload: true
-  when: proxy_enabled | default(false) | bool
-
-- name: Wait for the Xray proxy port to open
-  when: proxy_enabled | default(false) | bool
-  ansible.builtin.wait_for:
-    host: "{{ proxy_url | urlsplit('hostname') }}"
-    port: "{{ proxy_url | urlsplit('port') | int }}"
-    timeout: 5
-
-# curl is used instead of uri because the uri module does not reliably handle
-# HTTPS through an HTTP proxy and may fail with "Connection reset".
-- name: Query the exit IP through the proxy
-  when: proxy_enabled | default(false) | bool
-  ansible.builtin.command:
-    argv:
-      - curl
-      - --fail
-      - --silent
-      - --show-error
-      - --max-time
-      - "10"
-      - --proxy
-      - "{{ proxy_url }}"
-      - "https://ipinfo.io/json"
-  register: xray_proxy_response
-  changed_when: false
-  retries: 5
-  delay: 3
-  until: xray_proxy_response.rc == 0
-
-- name: Parse the exit city from the proxy response
-  when: proxy_enabled | default(false) | bool
-  ansible.builtin.command:
-    argv:
-      - jq
-      - -r
-      - .city
-    stdin: "{{ xray_proxy_response.stdout }}"
-  register: xray_proxy_city
-  changed_when: false
-
-- name: Verify the proxy exits through Amsterdam
-  when: proxy_enabled | default(false) | bool
-  ansible.builtin.assert:
-    that:
-      - xray_proxy_city.stdout == 'Amsterdam'
-    fail_msg: >-
-      Expected the proxy exit city to be Amsterdam, got
-      "{{ xray_proxy_city.stdout }}".
-    success_msg: "Proxy exit city is Amsterdam."
+- name: Validate Xray
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - xray:validation

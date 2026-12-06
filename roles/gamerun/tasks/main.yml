@@ -1,6 +1,26 @@
 ---
+- name: Verify multilib availability
+  ansible.builtin.import_tasks: preflight.yml
+  tags:
+    - gamerun:preflight
+
 - name: Install gaming packages
   ansible.builtin.import_tasks: packages.yml
+  tags:
+    - gamerun:packages
+    - gamerun:install
+
+- name: Configure gaming groups
+  ansible.builtin.import_tasks: configure.yml
+  tags:
+    - gamerun:configure
 
 - name: Install GE-Proton
   ansible.builtin.import_tasks: proton_ge.yml
+  tags:
+    - gamerun:proton_ge
+
+- name: Validate the gaming environment
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - gamerun:validation

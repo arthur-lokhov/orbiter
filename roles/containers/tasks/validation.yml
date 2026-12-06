@@ -1,10 +1,20 @@
 ---
-- name: Resolve container user information
-  ansible.builtin.getent:
-    database: passwd
-    key: "{{ workstation_user }}"
+- name: Verify installed container packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            vars[ansible_role_name ~ '_package_sets']
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
 
-- name: Inspect rootless Podman mode
+- name: Inspect the rootless Podman mode
   ansible.builtin.command:
     argv:
       - podman
@@ -16,15 +26,14 @@
   changed_when: false
   check_mode: false
 
-- name: Verify rootless Podman mode
+- name: Verify the rootless Podman mode
   ansible.builtin.assert:
     that:
       - containers_rootless_status.stdout == "true"
     fail_msg: >-
-      Podman is not running in rootless mode for
-      {{ workstation_user }}.
+      Podman is not running in rootless mode for {{ workstation_user }}.
 
-- name: Inspect Podman network backend
+- name: Inspect the Podman network backend
   ansible.builtin.command:
     argv:
       - podman
@@ -36,15 +45,15 @@
   changed_when: false
   check_mode: false
 
-- name: Verify Netavark network backend
+- name: Verify the Netavark network backend
   ansible.builtin.assert:
     that:
       - containers_network_backend.stdout == "netavark"
     fail_msg: >-
-      Expected Netavark network backend,
-      detected {{ containers_network_backend.stdout }}.
+      Expected the Netavark network backend, detected
+      {{ containers_network_backend.stdout }}.
 
-- name: Inspect Podman OCI runtime
+- name: Inspect the Podman OCI runtime
   ansible.builtin.command:
     argv:
       - podman
@@ -56,15 +65,35 @@
   changed_when: false
   check_mode: false
 
-- name: Verify crun OCI runtime
+- name: Verify the crun OCI runtime
   ansible.builtin.assert:
     that:
       - containers_oci_runtime.stdout == "crun"
     fail_msg: >-
-      Expected crun OCI runtime,
-      detected {{ containers_oci_runtime.stdout }}.
+      Expected the crun OCI runtime, detected
+      {{ containers_oci_runtime.stdout }}.
 
-- name: Display container environment
+- name: Verify the Podman image cleanup timer
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --user
+      - is-enabled
+      - orbiter-podman-image-prune.timer
+  become_user: "{{ workstation_user }}"
+  register: containers_prune_timer
+  changed_when: false
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ workstation_uid }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ workstation_uid }}/bus"
+
+- name: Assert the Podman image cleanup timer is enabled
+  ansible.builtin.assert:
+    that:
+      - containers_prune_timer.stdout == "enabled"
+    fail_msg: The Podman image cleanup timer is not enabled.
+
+- name: Display the container environment
   ansible.builtin.debug:
     msg:
       - "Rootless: {{ containers_rootless_status.stdout }}"

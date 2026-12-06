@@ -1,13 +1,23 @@
 ---
-# Enable NVIDIA driver installation.
-nvidia_enabled: true
+# NVIDIA driver packages, repository and module tunables. These values track
+# NVIDIA and Fedora releases and therefore live in defaults.
+nvidia_package_sets:
+  - name: Kernel development dependencies
+    packages:
+      - kernel-devel-matched
+      - kernel-headers
+      - dkms
 
-# Official NVIDIA repository distribution and architecture.
+  - name: Official NVIDIA desktop driver
+    packages:
+      - nvidia-driver
+      - kmod-nvidia-open-dkms
+      - nvidia-driver-cuda-libs
+      - nvidia-settings
+
 nvidia_repository_distribution: "fedora44"
 nvidia_repository_arch: "x86_64"
+nvidia_allow_unsupported_fedora: false
 
-# Disable the Nouveau open-source driver.
 nvidia_disable_nouveau: true
-
-# Enable NVIDIA DRM Kernel Mode Setting.
 nvidia_enable_drm_modeset: true

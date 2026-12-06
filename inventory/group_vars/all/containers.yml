@@ -1,0 +1,5 @@
+---
+# Container housekeeping policy for this installation.
+containers_image_prune_schedule: "*-*-* 03:00:00"
+containers_image_prune_retention: "24h"
+containers_image_prune_random_delay: "30m"

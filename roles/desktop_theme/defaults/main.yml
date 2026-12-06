@@ -1,4 +1,25 @@
 ---
-desktop_theme_font: UbuntuMono Nerd Font
-desktop_theme_font_size: 11
-desktop_theme_cursor_size: 24
+# Theme tooling packages and upstream sources. Package names and the Oomox
+# source revision live in defaults.
+desktop_theme_package_sets:
+  - name: Desktop theme tooling
+    packages:
+      - qt5ct
+      - qt6ct
+      - kvantum
+      - kvantum-qt5
+      - papirus-icon-theme-dark
+      - adwaita-cursor-theme
+      - git
+      - make
+      - bc
+      - sassc
+      - librsvg2-tools
+      - gtk-murrine-engine
+      - glib2-devel
+      - gdk-pixbuf2-devel
+
+desktop_theme_nwg_look_package: nwg-look
+desktop_theme_oomox_repo: "https://github.com/themix-project/oomox-gtk-theme.git"
+desktop_theme_oomox_ref: "master"
+desktop_theme_state_dir: "/var/lib/desktop-theme"

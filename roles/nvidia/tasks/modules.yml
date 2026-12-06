@@ -6,4 +6,5 @@
     owner: root
     group: root
     mode: "0644"
+  register: nvidia_modprobe_config
   notify: Rebuild initramfs

@@ -1,0 +1,66 @@
+---
+- name: Verify installed etckeeper packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            vars[ansible_role_name ~ '_package_sets']
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
+
+- name: Read the etckeeper VCS setting
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -Eq
+      - '^VCS="git"$'
+      - /etc/etckeeper/etckeeper.conf
+  changed_when: false
+
+- name: Verify the etckeeper repository
+  ansible.builtin.command:
+    argv:
+      - git
+      - -C
+      - /etc
+      - rev-parse
+      - --verify
+      - HEAD
+  changed_when: false
+
+- name: Check the DNF5 integration file
+  ansible.builtin.stat:
+    path: /etc/dnf/libdnf5-plugins/actions.d/etckeeper.actions
+  register: etckeeper_dnf5_action
+
+- name: Verify the DNF5 integration file
+  ansible.builtin.assert:
+    that:
+      - etckeeper_dnf5_action.stat.exists
+    fail_msg: >-
+      The etckeeper DNF5 integration file is missing.
+      Check the etckeeper-dnf5 package installation.
+
+- name: Read the etckeeper timer state
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-enabled
+      - etckeeper.timer
+  register: etckeeper_timer
+  changed_when: false
+  failed_when: false
+
+- name: Verify the etckeeper timer state
+  ansible.builtin.assert:
+    that:
+      - >-
+        (etckeeper_daily_autocommits | bool and etckeeper_timer.stdout == 'enabled')
+        or (not (etckeeper_daily_autocommits | bool) and etckeeper_timer.stdout == 'disabled')
+    fail_msg: etckeeper timer state does not match the requested state.

@@ -1,28 +1,25 @@
 ---
-# Configure custom mirrors without modifying vendor repository files.
 - name: Configure repository mirrors
   when: dnf_repository_mirrors | length > 0
   ansible.builtin.template:
     src: repository-mirrors.repo.j2
-    dest: /etc/dnf/repos.override.d/80-razorwing-mirrors.repo
+    dest: /etc/dnf/repos.override.d/80-orbiter-mirrors.repo
     owner: root
     group: root
     mode: "0644"
   notify: Refresh DNF metadata
 
-# Remove the managed override when no custom mirrors are configured.
 - name: Remove repository mirror configuration
   when: dnf_repository_mirrors | length == 0
   ansible.builtin.file:
-    path: /etc/dnf/repos.override.d/80-razorwing-mirrors.repo
+    path: /etc/dnf/repos.override.d/80-orbiter-mirrors.repo
     state: absent
   notify: Refresh DNF metadata
 
-# Disable Cisco OpenH264 without modifying the vendor repository file.
 - name: Disable Cisco OpenH264 repository
   when: dnf_cisco_openh264_disabled | bool
   ansible.builtin.ini_file:
-    path: /etc/dnf/repos.override.d/90-razorwing-cisco-openh264.repo
+    path: /etc/dnf/repos.override.d/90-orbiter-cisco-openh264.repo
     section: fedora-cisco-openh264
     option: enabled
     value: "0"
@@ -31,10 +28,9 @@
     mode: "0644"
   notify: Refresh DNF metadata
 
-# Remove the Cisco OpenH264 override when the repository is enabled.
 - name: Remove Cisco OpenH264 repository override
   when: not (dnf_cisco_openh264_disabled | bool)
   ansible.builtin.file:
-    path: /etc/dnf/repos.override.d/90-razorwing-cisco-openh264.repo
+    path: /etc/dnf/repos.override.d/90-orbiter-cisco-openh264.repo
     state: absent
   notify: Refresh DNF metadata

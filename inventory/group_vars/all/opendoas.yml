@@ -1,0 +1,13 @@
+---
+# OpenDoas access rules installed on this machine.
+opendoas_config:
+  - permit: persist
+    setenv:
+      - PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin
+      - LANG
+      - LC_ALL
+      - XAUTHORITY
+      - SUDO_UID
+      - SUDO_GID
+      - SUDO_USER
+    identity: ":wheel"

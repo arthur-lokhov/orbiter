@@ -1,0 +1,5 @@
+---
+# Shared visual preferences for the desktop session and theme roles.
+desktop_font_family: "UbuntuMono Nerd Font"
+desktop_font_size: 11
+desktop_cursor_size: 24

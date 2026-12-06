@@ -1,21 +1,41 @@
 ---
 - name: Install networking packages
   ansible.builtin.import_tasks: packages.yml
+  tags:
+    - network_stack:packages
+    - network_stack:install
 
 - name: Configure SELinux for Netplan
   ansible.builtin.import_tasks: selinux.yml
+  tags:
+    - network_stack:selinux
 
-- name: Initialize Intel Wi-Fi adapter
+- name: Initialize the Intel Wi-Fi adapter
   ansible.builtin.import_tasks: wifi.yml
+  tags:
+    - network_stack:wifi
 
 - name: Configure kernel networking parameters
   ansible.builtin.import_tasks: sysctl.yml
+  tags:
+    - network_stack:sysctl
 
 - name: Configure systemd-resolved
   ansible.builtin.import_tasks: resolved.yml
+  tags:
+    - network_stack:resolved
 
 - name: Configure Netplan
   ansible.builtin.import_tasks: netplan.yml
+  tags:
+    - network_stack:netplan
 
-- name: Migrate from NetworkManager to systemd-networkd
+- name: Migrate to systemd-networkd
   ansible.builtin.import_tasks: migration.yml
+  tags:
+    - network_stack:migration
+
+- name: Validate the network stack
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - network_stack:validation

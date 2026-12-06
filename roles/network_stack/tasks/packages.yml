@@ -1,25 +1,17 @@
 ---
-- name: Remove Netplan NetworkManager backend
-  ansible.builtin.dnf5:
-    name:
-      - netplan-default-backend-NetworkManager
-    state: absent
-
-- name: Install Netplan and systemd-networkd
-  ansible.builtin.dnf5:
-    name:
-      - netplan
-      - netplan-default-backend-networkd
-      - systemd-networkd
-      - systemd-resolved
-      - wpa_supplicant
-    state: present
-
-- name: Install Intel Wi-Fi firmware
-  ansible.builtin.dnf5:
-    name:
-      - iwlwifi-mvm-firmware
-      - policycoreutils-python-utils
-    state: present
-  register: network_stack_wifi_firmware
-  when: network_stack_wifi_enabled | bool
+# Canonical package installation logic shared by every Orbiter role.
+# Do not add role-specific branches here. Extend <role>_package_sets in
+# defaults/main.yml instead.
+- name: "Install {{ ansible_role_name }} packages"
+  ansible.builtin.dnf:
+    name: "{{ item.packages }}"
+    state: "{{ item.state | default('present') }}"
+    allowerasing: "{{ item.allowerasing | default(false) }}"
+    install_weak_deps: "{{ item.install_weak_deps | default(true) }}"
+    exclude: "{{ item.exclude | default(omit) }}"
+  loop: "{{ vars[ansible_role_name ~ '_package_sets'] }}"
+  loop_control:
+    label: "{{ item.name | default(item.packages | join(', ')) }}"
+  when: item.when | default(true) | bool
+  environment: "{{ proxy_env }}"
+  register: orbiter_package_result

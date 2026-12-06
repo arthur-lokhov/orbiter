@@ -1,17 +1,17 @@
 ---
-- name: Validate Wi-Fi configuration
+- name: Validate the Wi-Fi configuration
   ansible.builtin.assert:
     that:
       - network_stack_wifi_ssid | length > 0
       - network_stack_wifi_password | length >= 8
       - network_stack_wifi_password | length <= 63
     fail_msg: >-
-      Wi-Fi is enabled, but the SSID or WPA-Personal password
-      is missing or invalid.
+      Wi-Fi is enabled, but the SSID or WPA-Personal password is missing
+      or invalid.
   when: network_stack_wifi_enabled | bool
   no_log: true
 
-- name: Ensure Netplan configuration directory exists
+- name: Ensure the Netplan configuration directory exists
   ansible.builtin.file:
     path: /etc/netplan
     state: directory
@@ -35,7 +35,7 @@
     follow: false
   when: network_stack_networkd_renderer_file.stat.exists
 
-- name: Deploy Netplan configuration
+- name: Deploy the Netplan configuration
   ansible.builtin.template:
     src: 10-razorwing.yaml.j2
     dest: /etc/netplan/10-razorwing.yaml
@@ -44,15 +44,14 @@
     mode: "0600"
   no_log: "{{ network_stack_wifi_enabled | bool }}"
 
-- name: Validate Netplan configuration
+- name: Validate the Netplan configuration
   ansible.builtin.command:
     argv:
       - netplan
       - generate
   changed_when: false
 
-- name: Enable Netplan configuration service
+- name: Enable the Netplan configuration service
   ansible.builtin.systemd_service:
     name: netplan-configure.service
     enabled: true
-

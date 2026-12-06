@@ -1,0 +1,20 @@
+---
+- name: Gather installed package information
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Replace Fedora FFmpeg with RPM Fusion FFmpeg
+  ansible.builtin.command:
+    argv:
+      - dnf
+      - swap
+      - --assumeyes
+      - ffmpeg-free
+      - ffmpeg
+      - --allowerasing
+  when:
+    - "'ffmpeg-free' in ansible_facts['packages']"
+    - "'ffmpeg' not in ansible_facts['packages']"
+  register: media_ffmpeg_swap
+  changed_when: media_ffmpeg_swap.rc == 0
+  environment: "{{ proxy_env }}"

@@ -1,5 +1,4 @@
 ---
-# Configure automatic update behavior.
 - name: Configure DNF automatic updates
   ansible.builtin.ini_file:
     path: /etc/dnf/automatic.conf
@@ -13,7 +12,6 @@
   loop_control:
     label: "{{ item.key }}={{ item.value }}"
 
-# Enable or disable the automatic update timer.
 - name: Configure DNF automatic timer
   ansible.builtin.systemd_service:
     name: dnf5-automatic.timer

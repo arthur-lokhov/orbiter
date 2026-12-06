@@ -19,7 +19,7 @@
       - NetworkManager_var_run_t
       - '/run/netplan/wpa-.*\.conf'
   when: network_stack_selinux_fcontext_rules.stdout is not search('/run/netplan/wpa-.*\\\\.conf')
-  
+
 - name: Update Netplan WPA configuration SELinux context
   ansible.builtin.command:
     argv:
@@ -33,7 +33,7 @@
     - network_stack_selinux_fcontext_rules.stdout is search('/run/netplan/wpa-.*\\\\.conf')
     - network_stack_selinux_fcontext_rules.stdout is not search('/run/netplan/wpa-.*\\\\.conf.*NetworkManager_var_run_t')
 
-- name: Create Netplan systemd service drop-in directory
+- name: Create the Netplan systemd drop-in directory
   ansible.builtin.file:
     path: /etc/systemd/system/netplan-configure.service.d
     state: directory
@@ -58,7 +58,7 @@
       - /run/netplan
   changed_when: false
 
-- name: Create Netplan WPA systemd drop-in directory
+- name: Create the Netplan WPA systemd drop-in directory
   ansible.builtin.file:
     path: "/etc/systemd/system/netplan-wpa-{{ network_stack_wifi_interface }}.service.d"
     state: directory
@@ -76,4 +76,3 @@
     mode: "0644"
   notify: Reload systemd
   when: network_stack_wifi_enabled | bool
-

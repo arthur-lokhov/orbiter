@@ -1,12 +1,21 @@
 ---
 - name: Install container packages
   ansible.builtin.import_tasks: packages.yml
+  tags:
+    - containers:packages
+    - containers:install
 
-- name: Configure rootless container environment
+- name: Configure the rootless container environment
   ansible.builtin.import_tasks: rootless.yml
+  tags:
+    - containers:rootless
 
 - name: Configure container image cleanup
   ansible.builtin.import_tasks: cleanup.yml
+  tags:
+    - containers:cleanup
 
-- name: Validate container environment
+- name: Validate the container environment
   ansible.builtin.import_tasks: validation.yml
+  tags:
+    - containers:validation

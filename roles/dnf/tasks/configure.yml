@@ -1,5 +1,4 @@
 ---
-# Create the directory used for repository overrides.
 - name: Create DNF5 repository override directory
   ansible.builtin.file:
     path: /etc/dnf/repos.override.d
@@ -8,7 +7,6 @@
     group: root
     mode: "0755"
 
-# Apply the desired global DNF5 configuration.
 - name: Configure DNF options
   ansible.builtin.ini_file:
     path: /etc/dnf/dnf.conf
@@ -21,11 +19,3 @@
   loop: "{{ dnf_options | dict2items }}"
   loop_control:
     label: "{{ item.key }}={{ item.value }}"
-
-# Install DNF5 and its automatic update plugin.
-- name: Install DNF packages
-  ansible.builtin.dnf5:
-    name:
-      - dnf5
-      - dnf5-plugin-automatic
-    state: present

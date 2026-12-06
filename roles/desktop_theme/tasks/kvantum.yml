@@ -1,5 +1,5 @@
 ---
-- name: Create system Kvantum theme directory
+- name: Create the system Kvantum theme directory
   ansible.builtin.file:
     path: /usr/share/Kvantum/Orbiter-Dark
     state: directory
@@ -7,7 +7,7 @@
     group: root
     mode: "0755"
 
-- name: Install recolored Kvantum SVG
+- name: Install the recolored Kvantum SVG
   ansible.builtin.template:
     src: Kvantum.svg.j2
     dest: /usr/share/Kvantum/Orbiter-Dark/Orbiter-Dark.svg
@@ -15,7 +15,7 @@
     group: root
     mode: "0644"
 
-- name: Install Kvantum theme configuration
+- name: Install the Kvantum theme configuration
   ansible.builtin.template:
     src: kvantum-theme.kvconfig.j2
     dest: /usr/share/Kvantum/Orbiter-Dark/Orbiter-Dark.kvconfig

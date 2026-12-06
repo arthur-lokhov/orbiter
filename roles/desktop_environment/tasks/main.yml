@@ -1,36 +1,36 @@
 ---
-- name: Gather workstation user's account information
-  ansible.builtin.getent:
-    database: passwd
-    key: "{{ workstation_user }}"
-
-- name: Gather workstation user's primary group
-  ansible.builtin.command:
-    argv:
-      - id
-      - -gn
-      - "{{ workstation_user }}"
-  register: workstation_primary_group
-  changed_when: false
-
-- name: Set workstation home directory
-  ansible.builtin.set_fact:
-    workstation_home: "{{ ansible_facts['getent_passwd'][workstation_user][4] }}"
+- name: Install desktop environment packages
+  ansible.builtin.import_tasks: packages.yml
+  tags:
+    - desktop_environment:packages
+    - desktop_environment:install
 
 - name: Install desktop fonts
   ansible.builtin.import_tasks: fonts.yml
-
-- name: Install desktop environment packages
-  ansible.builtin.import_tasks: packages.yml
+  tags:
+    - desktop_environment:fonts
 
 - name: Create desktop environment directories
   ansible.builtin.import_tasks: directories.yml
+  tags:
+    - desktop_environment:directories
 
-- name: Configure desktop environment
-  ansible.builtin.import_tasks: configuration.yml
+- name: Configure the desktop environment
+  ansible.builtin.import_tasks: configure.yml
+  tags:
+    - desktop_environment:configure
 
-- name: Configure graphical session lifecycle
+- name: Configure the graphical session lifecycle
   ansible.builtin.import_tasks: session.yml
+  tags:
+    - desktop_environment:session
 
-- name: Configure desktop wallpaper
+- name: Configure the desktop wallpaper
   ansible.builtin.import_tasks: wallpaper.yml
+  tags:
+    - desktop_environment:wallpaper
+
+- name: Validate the desktop environment
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - desktop_environment:validation

@@ -1,0 +1,71 @@
+---
+- name: Configure etckeeper Git backend
+  ansible.builtin.lineinfile:
+    path: /etc/etckeeper/etckeeper.conf
+    regexp: '^VCS='
+    line: 'VCS="git"'
+    state: present
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure etckeeper daily commits
+  ansible.builtin.lineinfile:
+    path: /etc/etckeeper/etckeeper.conf
+    regexp: '^AVOID_DAILY_AUTOCOMMITS='
+    line: 'AVOID_DAILY_AUTOCOMMITS={{ 0 if etckeeper_daily_autocommits | bool else 1 }}'
+    state: present
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Initialize the etckeeper repository
+  ansible.builtin.command:
+    argv:
+      - etckeeper
+      - init
+  args:
+    creates: /etc/.git
+
+- name: Secure the etckeeper Git directory
+  ansible.builtin.file:
+    path: /etc/.git
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Configure the local Git author name
+  ansible.builtin.git_config:
+    repo: /etc
+    scope: local
+    name: user.name
+    value: "{{ etckeeper_git_name }}"
+
+- name: Configure the local Git author email
+  ansible.builtin.git_config:
+    repo: /etc
+    scope: local
+    name: user.email
+    value: "{{ etckeeper_git_email }}"
+
+- name: Check whether the repository already contains a commit
+  ansible.builtin.command:
+    argv:
+      - git
+      - -C
+      - /etc
+      - rev-parse
+      - --verify
+      - HEAD
+  register: etckeeper_head
+  changed_when: false
+  failed_when: false
+
+- name: Create the initial etckeeper commit
+  ansible.builtin.command:
+    argv:
+      - etckeeper
+      - commit
+      - "{{ etckeeper_initial_commit_message }}"
+  when: etckeeper_head.rc != 0

@@ -1,50 +1,53 @@
 ---
 - name: Detect NVIDIA hardware
-  ansible.builtin.include_tasks: detect.yml
+  ansible.builtin.import_tasks: detect.yml
   when: nvidia_enabled | bool
+  tags:
+    - always
+    - nvidia:detect
 
-- name: Configure NVIDIA driver
+- name: Configure the NVIDIA driver
   when:
     - nvidia_enabled | bool
     - nvidia_gpu_present | default(false) | bool
   block:
+    - name: Validate the target platform
+      ansible.builtin.import_tasks: preflight.yml
+      tags:
+        - nvidia:preflight
 
-    - name: Validate target platform
-      ansible.builtin.assert:
-        that:
-          - ansible_facts["distribution"] == "Fedora"
-          - ansible_facts["architecture"] == "x86_64"
-          - >-
-            (ansible_facts["distribution_major_version"] | int) ==
-            (nvidia_repository_distribution | regex_replace('^fedora', '') | int)
-            or nvidia_allow_unsupported_fedora | bool
-        fail_msg: >-
-          NVIDIA repository {{ nvidia_repository_distribution }}
-          does not officially match Fedora
-          {{ ansible_facts["distribution_major_version"] }}.
-          Explicitly enable nvidia_allow_unsupported_fedora to continue.
-
-    - name: Configure NVIDIA repository
-      ansible.builtin.include_tasks: repository.yml
+    - name: Configure the NVIDIA repository
+      ansible.builtin.import_tasks: repository.yml
+      tags:
+        - nvidia:repository
 
     - name: Install NVIDIA packages
-      ansible.builtin.include_tasks: packages.yml
+      ansible.builtin.import_tasks: packages.yml
+      tags:
+        - nvidia:packages
+        - nvidia:install
 
-    - name: Build NVIDIA kernel module
-      ansible.builtin.include_tasks: build.yml
+    - name: Build the NVIDIA kernel module
+      ansible.builtin.import_tasks: build.yml
+      tags:
+        - nvidia:build
 
     - name: Configure NVIDIA kernel modules
-      ansible.builtin.include_tasks: modules.yml
+      ansible.builtin.import_tasks: modules.yml
+      tags:
+        - nvidia:modules
 
-    - name: Apply pending NVIDIA configuration handlers
+    - name: Apply pending NVIDIA handlers
       ansible.builtin.meta: flush_handlers
 
-    - name: Validate NVIDIA installation
-      ansible.builtin.include_tasks: validation.yml
+    - name: Validate the NVIDIA installation
+      ansible.builtin.import_tasks: validation.yml
+      tags:
+        - nvidia:validation
 
-- name: Skip NVIDIA configuration
+- name: Report skipped NVIDIA configuration
   ansible.builtin.debug:
-    msg: "No NVIDIA GPU detected. Skipping NVIDIA role."
+    msg: "No NVIDIA GPU detected. Skipping the NVIDIA role."
   when:
     - nvidia_enabled | bool
     - not (nvidia_gpu_present | default(false) | bool)

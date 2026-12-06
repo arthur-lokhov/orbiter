@@ -1,9 +1,0 @@
----
-- name: Install media applications
-  ansible.builtin.dnf:
-    name:
-      - mpv
-      - obs-studio
-      - kdenlive
-      - ffmpeg
-    state: present

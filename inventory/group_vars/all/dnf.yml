@@ -1,0 +1,13 @@
+---
+# Repository policy of this installation.
+dnf_rpmfusion_enabled: true
+dnf_cisco_openh264_disabled: true
+dnf_automatic_enabled: true
+
+# Local mirror overrides. Each entry maps a repository ID to an ordered list
+# of base URLs. Set to {} to let DNF use the distribution defaults.
+dnf_repository_mirrors:
+  fedora:
+    - "https://mirror.yandex.ru/fedora/linux/releases/$releasever/Everything/$basearch/os/"
+  updates:
+    - "https://mirror.yandex.ru/fedora/linux/updates/$releasever/Everything/$basearch/"

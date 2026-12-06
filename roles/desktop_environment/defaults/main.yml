@@ -1,0 +1,40 @@
+---
+# Desktop environment packages and font sources. Package names and upstream
+# font releases live in defaults.
+desktop_environment_package_sets:
+  - name: i3 desktop environment
+    packages:
+      - i3
+      - py3status
+      - i3status
+      - sxhkd
+      - picom
+      - rofi
+      - dunst
+      - feh
+      - xclip
+      - flameshot
+      - kitty
+      - doublecmd-qt6
+      - firefox
+      - gnome-keyring
+      - polkit
+      - xfce-polkit
+      - gpick
+      - dbus-daemon
+
+  - name: Noto fonts
+    packages:
+      - google-noto-sans-fonts
+      - google-noto-serif-fonts
+      - google-noto-sans-mono-fonts
+      - google-noto-emoji-fonts
+      - google-noto-color-emoji-fonts
+      - google-noto-sans-cjk-fonts
+
+desktop_environment_font_url: >-
+  https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/UbuntuMono.tar.xz
+desktop_environment_font_archive: "/tmp/orbiter-UbuntuMonoNerdFont.tar.xz"
+desktop_environment_font_dir: "/usr/local/share/fonts/ubuntu-mono-nerd"
+desktop_environment_font_marker: >-
+  {{ desktop_environment_font_dir }}/UbuntuMonoNerdFont-Regular.ttf

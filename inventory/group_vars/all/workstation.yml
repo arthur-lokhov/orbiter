@@ -1,3 +1,7 @@
 ---
 # Primary workstation account.
 workstation_user: razorwing
+
+# Target operating system of this installation.
+workstation_os_distribution: Fedora
+workstation_os_major_version: "45"

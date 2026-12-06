@@ -1,9 +1,21 @@
 ---
-- name: Configure filesystem
+- name: Install filesystem packages
   ansible.builtin.import_tasks: packages.yml
+  tags:
+    - filesystem:packages
+    - filesystem:install
 
 - name: Configure ZRAM
   ansible.builtin.import_tasks: zram.yml
+  tags:
+    - filesystem:zram
 
 - name: Configure periodic filesystem trimming
   ansible.builtin.import_tasks: fstrim.yml
+  tags:
+    - filesystem:fstrim
+
+- name: Validate the filesystem configuration
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - filesystem:validation

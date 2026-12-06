@@ -1,3 +1,6 @@
 ---
-# Optional system components.
+# Optional roles enabled for this installation.
+# Set a value to false to skip the role in playbook 03.
 gamerun_enabled: true
+media_enabled: true
+containers_enabled: true

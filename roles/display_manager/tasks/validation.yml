@@ -1,0 +1,43 @@
+---
+- name: Verify installed display manager packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            vars[ansible_role_name ~ '_package_sets']
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
+
+- name: Verify the Ly X11 server setting
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -Eq
+      - '^\s*x_cmd\s*=\s*/usr/bin/X\s*$'
+      - /etc/ly/config.ini
+  changed_when: false
+
+- name: Verify the Ly X11 startup setting
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -Eq
+      - '^\s*xinitrc\s*=\s*~/.xinitrc\s*$'
+      - /etc/ly/config.ini
+  changed_when: false
+
+- name: Verify the Ly service is active
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-active
+      - "ly@{{ display_manager_vt }}.service"
+  register: display_manager_service_status
+  changed_when: false
+  failed_when: display_manager_service_status.stdout | trim != "active"

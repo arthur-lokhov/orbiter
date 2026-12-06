@@ -1,5 +1,5 @@
 ---
-- name: Install Vimix cursor theme
+- name: Install the Vimix cursor theme
   ansible.builtin.copy:
     src: Vimix/
     dest: /usr/share/icons/Vimix/
@@ -7,20 +7,16 @@
     group: root
     directory_mode: "0755"
 
-- name: Verify Vimix cursor theme
+- name: Verify the Vimix cursor theme
   ansible.builtin.stat:
     path: /usr/share/icons/Vimix/index.theme
   register: desktop_theme_vimix_index
 
-- name: Validate Vimix cursor theme
+- name: Assert the Vimix cursor theme is complete
   ansible.builtin.assert:
     that:
       - desktop_theme_vimix_index.stat.exists
       - desktop_theme_vimix_index.stat.isreg
     fail_msg: >-
-      Vimix cursor theme is incomplete:
+      The Vimix cursor theme is incomplete:
       /usr/share/icons/Vimix/index.theme is missing.
-
-- name: Select Vimix cursor theme
-  ansible.builtin.set_fact:
-    desktop_theme_cursor_name: Vimix

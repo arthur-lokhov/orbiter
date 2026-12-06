@@ -1,32 +1,33 @@
 ---
-- name: Clone Oomox GTK theme source
+- name: Clone the Oomox GTK theme source
   ansible.builtin.git:
-    repo: https://github.com/themix-project/oomox-gtk-theme.git
+    repo: "{{ desktop_theme_oomox_repo }}"
     dest: /opt/oomox-gtk-theme
-    version: master
+    version: "{{ desktop_theme_oomox_ref }}"
     update: true
+  environment: "{{ proxy_env }}"
   register: desktop_theme_oomox_source
 
-- name: Generate Oomox palette preset
+- name: Generate the Oomox palette preset
   ansible.builtin.template:
     src: oomox-palette.j2
-    dest: /var/lib/desktop-theme/oomox-palette
+    dest: "{{ desktop_theme_state_dir }}/oomox-palette"
     owner: root
     group: root
     mode: "0644"
   register: desktop_theme_oomox_palette
 
-- name: Check GTK 3 resource bundle
+- name: Check the GTK 3 resource bundle
   ansible.builtin.stat:
     path: /usr/share/themes/Orbiter-Dark/gtk-3.0/gtk.gresource
   register: desktop_theme_gtk3_resource
 
-- name: Check GTK 3.20 resource bundle
+- name: Check the GTK 3.20 resource bundle
   ansible.builtin.stat:
     path: /usr/share/themes/Orbiter-Dark/gtk-3.20/gtk.gresource
   register: desktop_theme_gtk320_resource
 
-- name: Generate GTK theme
+- name: Generate the GTK theme
   ansible.builtin.command:
     argv:
       - /opt/oomox-gtk-theme/change_color.sh
@@ -34,7 +35,7 @@
       - /usr/share/themes
       - --output
       - Orbiter-Dark
-      - /var/lib/desktop-theme/oomox-palette
+      - "{{ desktop_theme_state_dir }}/oomox-palette"
   when: >-
     desktop_theme_oomox_source.changed
     or desktop_theme_oomox_palette.changed

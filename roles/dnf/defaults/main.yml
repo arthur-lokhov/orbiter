@@ -1,5 +1,13 @@
 ---
-# DNF5 main configuration.
+# DNF5 packages and configuration. Package names and option names are tied to
+# the distribution and therefore live in defaults.
+dnf_package_sets:
+  - name: DNF5 management packages
+    packages:
+      - dnf5
+      - dnf5-plugin-automatic
+
+# Global DNF5 options applied to /etc/dnf/dnf.conf.
 dnf_options:
   max_parallel_downloads: 10
   fastestmirror: false
@@ -8,22 +16,9 @@ dnf_options:
   clean_requirements_on_remove: true
   installonly_limit: 3
 
-# Repository configuration.
-dnf_cisco_openh264_disabled: true
-dnf_rpmfusion_enabled: true
-
 # DNF5 automatic update policy.
-dnf_automatic_enabled: true
 dnf_automatic_options:
   download_updates: true
   apply_updates: false
   upgrade_type: "default"
   reboot: "never"
-
-# Repository mirror configuration.
-# Each repository ID maps to an ordered list of base URLs.
-dnf_repository_mirrors:
-  fedora:
-    - "https://mirror.yandex.ru/fedora/linux/releases/$releasever/Everything/$basearch/os/"
-  updates:
-    - "https://mirror.yandex.ru/fedora/linux/updates/$releasever/Everything/$basearch/"

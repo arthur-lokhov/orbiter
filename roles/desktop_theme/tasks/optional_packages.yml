@@ -1,0 +1,34 @@
+---
+- name: Check whether nwg-look is available
+  ansible.builtin.command:
+    argv:
+      - dnf
+      - repoquery
+      - --available
+      - --qf
+      - "%{name}"
+      - "{{ desktop_theme_nwg_look_package }}"
+  register: desktop_theme_nwg_look_query
+  changed_when: false
+  failed_when: false
+  environment: "{{ proxy_env }}"
+
+- name: Install nwg-look
+  when: desktop_theme_nwg_look_package in desktop_theme_nwg_look_query.stdout_lines
+  ansible.builtin.dnf:
+    name: "{{ desktop_theme_nwg_look_package }}"
+    state: present
+  environment: "{{ proxy_env }}"
+
+- name: Report an unavailable nwg-look package
+  when: desktop_theme_nwg_look_package not in desktop_theme_nwg_look_query.stdout_lines
+  ansible.builtin.debug:
+    msg: "nwg-look is unavailable in the enabled DNF repositories."
+
+- name: Create the desktop theme state directory
+  ansible.builtin.file:
+    path: "{{ desktop_theme_state_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"

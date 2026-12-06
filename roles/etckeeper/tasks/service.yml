@@ -1,0 +1,6 @@
+---
+- name: Configure the etckeeper daily timer
+  ansible.builtin.systemd_service:
+    name: etckeeper.timer
+    enabled: "{{ etckeeper_daily_autocommits | bool }}"
+    state: "{{ 'started' if etckeeper_daily_autocommits | bool else 'stopped' }}"

@@ -1,41 +1,36 @@
 ---
-# Primary wired interface.
-network_stack_interface: "eno1"
+# Network stack packages. Package names follow the distribution and therefore
+# live in defaults.
+network_stack_package_sets:
+  - name: Remove the NetworkManager Netplan backend
+    packages:
+      - netplan-default-backend-NetworkManager
+    state: absent
 
-# Wireless interface.
-network_stack_wifi_interface: "wlp3s0"
+  - name: Netplan and systemd-networkd
+    packages:
+      - netplan
+      - netplan-default-backend-networkd
+      - systemd-networkd
+      - systemd-resolved
+      - wpa_supplicant
 
-# Wi-Fi configuration.
-network_stack_wifi_enabled: true
+  - name: Intel Wi-Fi firmware
+    packages:
+      - iwlwifi-mvm-firmware
+      - policycoreutils-python-utils
+    when: "{{ network_stack_wifi_enabled | bool }}"
 
-# IPv4 and IPv6 configuration.
-network_stack_dhcp4: true
-network_stack_dhcp6: false
-network_stack_accept_ra: true
-
-# Wi-Fi IPv4 and IPv6 configuration.
-network_stack_wifi_dhcp4: true
-network_stack_wifi_dhcp6: false
-network_stack_wifi_accept_ra: true
-
-# systemd-resolved.
-network_stack_resolved_stub: true
-
-# TCP congestion control and packet scheduling.
+# Kernel networking tunables. Adjust only when kernel or upstream defaults
+# change.
 network_stack_tcp_congestion_control: "bbr"
 network_stack_default_qdisc: "fq"
-
-# Maximum socket buffer sizes (bytes).
 network_stack_rmem_max: 16777216
 network_stack_wmem_max: 16777216
-
-# TCP receive buffer autotuning (min, default, max).
 network_stack_tcp_rmem:
   - 4096
   - 131072
   - 16777216
-
-# TCP send buffer autotuning (min, default, max).
 network_stack_tcp_wmem:
   - 4096
   - 131072

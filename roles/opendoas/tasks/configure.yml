@@ -1,10 +1,5 @@
 ---
-- name: Ensure OpenDoas is installed
-  ansible.builtin.dnf:
-    name: opendoas
-    state: present
-
-- name: Deploy OpenDoas configuration
+- name: Deploy the OpenDoas configuration
   ansible.builtin.template:
     src: doas.conf.j2
     dest: /etc/doas.conf
@@ -12,7 +7,7 @@
     group: root
     mode: "0400"
 
-- name: Validate OpenDoas configuration
+- name: Validate the OpenDoas configuration
   ansible.builtin.command:
     argv:
       - doas

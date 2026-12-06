@@ -1,12 +1,10 @@
 ---
-- name: Configure system hostname
-  ansible.builtin.hostname:
-    name: "{{ hostname_name }}"
+- name: Configure the system hostname
+  ansible.builtin.import_tasks: configure.yml
+  tags:
+    - hostname:configure
 
-- name: Configure /etc/hosts
-  ansible.builtin.template:
-    src: hosts.j2
-    dest: /etc/hosts
-    owner: root
-    group: root
-    mode: "0644"
+- name: Validate the hostname configuration
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - hostname:validation

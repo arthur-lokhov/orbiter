@@ -1,0 +1,3 @@
+---
+# Virtual terminal used by the display manager.
+display_manager_vt: tty1

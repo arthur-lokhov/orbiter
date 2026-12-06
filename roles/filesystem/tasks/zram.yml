@@ -1,5 +1,5 @@
 ---
-- name: Configure ZRAM generator
+- name: Deploy the ZRAM generator configuration
   ansible.builtin.template:
     src: zram-generator.conf.j2
     dest: /etc/systemd/zram-generator.conf

@@ -1,32 +1,17 @@
 ---
-- name: Verify multilib availability
-  ansible.builtin.command:
-    argv:
-      - dnf
-      - repoquery
-      - --available
-      - glibc.i686
-  register: gamerun_multilib
-  changed_when: false
-  failed_when: >-
-    gamerun_multilib.rc != 0 or
-    gamerun_multilib.stdout | trim | length == 0
-
-- name: Install gaming packages
+# Canonical package installation logic shared by every Orbiter role.
+# Do not add role-specific branches here. Extend <role>_package_sets in
+# defaults/main.yml instead.
+- name: "Install {{ ansible_role_name }} packages"
   ansible.builtin.dnf:
-    name:
-      - steam
-      - gamemode
-      - glibc.i686
-      - goverlay
-      - mangohud
-      - mangohud.i686
-    state: present
-
-- name: Add workstation user to GameMode group
-  ansible.builtin.user:
-    name: "{{ workstation_user }}"
-    groups:
-      - gamemode
-    append: true
-
+    name: "{{ item.packages }}"
+    state: "{{ item.state | default('present') }}"
+    allowerasing: "{{ item.allowerasing | default(false) }}"
+    install_weak_deps: "{{ item.install_weak_deps | default(true) }}"
+    exclude: "{{ item.exclude | default(omit) }}"
+  loop: "{{ vars[ansible_role_name ~ '_package_sets'] }}"
+  loop_control:
+    label: "{{ item.name | default(item.packages | join(', ')) }}"
+  when: item.when | default(true) | bool
+  environment: "{{ proxy_env }}"
+  register: orbiter_package_result

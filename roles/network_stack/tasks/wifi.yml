@@ -6,13 +6,21 @@
       - -r
       - iwlmvm
       - iwlwifi
-  changed_when: true
+  changed_when: false
   failed_when: false
   when:
     - network_stack_wifi_enabled | bool
-    - network_stack_wifi_firmware.changed | default(false) | bool
+    - >-
+      (
+        (orbiter_package_result | default({'results': []})).results
+        | default([])
+        | selectattr('item.name', 'equalto', 'Intel Wi-Fi firmware')
+        | selectattr('changed', 'equalto', true)
+        | list
+        | length
+      ) > 0
 
-- name: Load Intel Wi-Fi kernel module
+- name: Load the Intel Wi-Fi kernel module
   ansible.builtin.modprobe:
     name: iwlwifi
     state: present

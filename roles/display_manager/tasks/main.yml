@@ -1,9 +1,21 @@
 ---
-- name: Install display manager
+- name: Install the display manager
   ansible.builtin.import_tasks: packages.yml
+  tags:
+    - display_manager:packages
+    - display_manager:install
 
-- name: Configure display manager
-  ansible.builtin.import_tasks: config.yml
+- name: Configure the display manager
+  ansible.builtin.import_tasks: configure.yml
+  tags:
+    - display_manager:configure
 
-- name: Configure display manager service
+- name: Configure the display manager service
   ansible.builtin.import_tasks: service.yml
+  tags:
+    - display_manager:service
+
+- name: Validate the display manager
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - display_manager:validation

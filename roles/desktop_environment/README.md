@@ -1,0 +1,47 @@
+# desktop_environment
+
+Installs the i3 desktop environment, fonts and user configuration.
+
+## Tasks
+
+| File | Tags | Description |
+| --- | --- | --- |
+| `packages.yml` | `desktop_environment:packages`, `desktop_environment:install` | Installs desktop packages and Noto fonts. |
+| `fonts.yml` | `desktop_environment:fonts` | Installs the Ubuntu Mono Nerd Font. |
+| `directories.yml` | `desktop_environment:directories` | Creates config and XDG user directories. |
+| `configure.yml` | `desktop_environment:configure` | Renders the application configuration files. |
+| `session.yml` | `desktop_environment:session` | Installs the user systemd session units. |
+| `wallpaper.yml` | `desktop_environment:wallpaper` | Copies the wallpaper. |
+| `validation.yml` | `desktop_environment:validation` | Verifies packages, configuration files and the font. |
+
+## Variables
+
+`defaults/main.yml`:
+
+- `desktop_environment_package_sets` - i3, status bar, utilities and fonts.
+- `desktop_environment_font_url` - Nerd Font release archive.
+- `desktop_environment_font_archive` - `/tmp` download path, always removed.
+- `desktop_environment_font_dir` - system font directory.
+- `desktop_environment_font_marker` - file used for idempotence and validation.
+
+`inventory/group_vars/all/desktop.yml`:
+
+- `desktop_font_family`, `desktop_font_size`, `desktop_cursor_size` - shared desktop visual preferences.
+
+`inventory/group_vars/all/workstation.yml` and the shared workstation facts provide the account, home directory and primary group.
+
+## Templates
+
+- `templates/i3/config.j2`
+- `templates/i3-session.target.j2`
+- `templates/dunst/config.ini.j2`
+- `templates/kitty/kitty.conf.j2`
+- `templates/picom/config.j2`
+- `templates/py3status/config.j2`
+- `templates/rofi/config.rasi.j2`
+- `templates/rofi/theme.rasi.j2`
+- `templates/sxhkd/sxhkdrc.j2`
+- `templates/systemd/user/*.service.j2`
+- `templates/user-dirs.dirs.j2`
+
+The font archive is downloaded to `/tmp` and removed in an `always` block. `Refresh the font cache` is the role handler.

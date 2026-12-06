@@ -1,0 +1,15 @@
+---
+# Network hardware of this installation.
+network_stack_interface: eno1
+network_stack_wifi_interface: wlp3s0
+network_stack_wifi_enabled: true
+
+# DHCP and router advertisement policy for the wired interface.
+network_stack_dhcp4: true
+network_stack_dhcp6: false
+network_stack_accept_ra: true
+
+# DHCP and router advertisement policy for the wireless interface.
+network_stack_wifi_dhcp4: true
+network_stack_wifi_dhcp6: false
+network_stack_wifi_accept_ra: true

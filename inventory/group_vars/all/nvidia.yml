@@ -1,2 +1,7 @@
 ---
+# Install the NVIDIA driver on this machine.
+nvidia_enabled: true
+
+# Fedora 45 is newer than the repository NVIDIA currently publishes for this
+# installation. The override is intentionally kept per installation.
 nvidia_allow_unsupported_fedora: true

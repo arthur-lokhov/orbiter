@@ -1,51 +1,17 @@
 ---
-- name: Install desktop theme packages
+# Canonical package installation logic shared by every Orbiter role.
+# Do not add role-specific branches here. Extend <role>_package_sets in
+# defaults/main.yml instead.
+- name: "Install {{ ansible_role_name }} packages"
   ansible.builtin.dnf:
-    name:
-      - qt5ct
-      - qt6ct
-      - kvantum
-      - kvantum-qt5
-      - papirus-icon-theme-dark
-      - adwaita-cursor-theme
-      - git
-      - make
-      - bc
-      - sassc
-      - librsvg2-tools
-      - gtk-murrine-engine
-      - glib2-devel
-      - gdk-pixbuf2-devel
-    state: present
-
-- name: Check whether nwg-look is available
-  ansible.builtin.command:
-    argv:
-      - dnf
-      - repoquery
-      - --available
-      - --qf
-      - "%{name}"
-      - nwg-look
-  register: desktop_theme_nwg_look_query
-  changed_when: false
-  failed_when: false
-
-- name: Install nwg-look
-  ansible.builtin.dnf:
-    name: nwg-look
-    state: present
-  when: "'nwg-look' in desktop_theme_nwg_look_query.stdout_lines"
-
-- name: Report unavailable nwg-look package
-  ansible.builtin.debug:
-    msg: "nwg-look is unavailable in enabled DNF repositories."
-  when: "'nwg-look' not in desktop_theme_nwg_look_query.stdout_lines"
-
-- name: Create desktop theme state directory
-  ansible.builtin.file:
-    path: /var/lib/desktop-theme
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
+    name: "{{ item.packages }}"
+    state: "{{ item.state | default('present') }}"
+    allowerasing: "{{ item.allowerasing | default(false) }}"
+    install_weak_deps: "{{ item.install_weak_deps | default(true) }}"
+    exclude: "{{ item.exclude | default(omit) }}"
+  loop: "{{ vars[ansible_role_name ~ '_package_sets'] }}"
+  loop_control:
+    label: "{{ item.name | default(item.packages | join(', ')) }}"
+  when: item.when | default(true) | bool
+  environment: "{{ proxy_env }}"
+  register: orbiter_package_result

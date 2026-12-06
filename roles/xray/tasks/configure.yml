@@ -1,0 +1,20 @@
+---
+- name: Ensure the Xray configuration directory exists
+  ansible.builtin.file:
+    path: "{{ xray_config_path | dirname }}"
+    state: directory
+    owner: root
+    group: xray
+    mode: "0750"
+  when: xray_manage_config | bool
+
+- name: Deploy the Vault-encrypted Xray configuration
+  ansible.builtin.copy:
+    src: config.json
+    dest: "{{ xray_config_path }}"
+    owner: root
+    group: xray
+    mode: "0640"
+    validate: "{{ xray_binary_path }} run -test -c %s"
+  when: xray_manage_config | bool
+  notify: Restart Xray

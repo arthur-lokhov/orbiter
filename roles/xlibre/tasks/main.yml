@@ -1,9 +1,26 @@
 ---
-- name: Configure XLibre repository
+- name: Install XLibre bootstrap packages
+  ansible.builtin.import_tasks: preflight.yml
+  tags:
+    - xlibre:preflight
+
+- name: Configure the XLibre repository
   ansible.builtin.import_tasks: repository.yml
+  tags:
+    - xlibre:repository
 
 - name: Install XLibre
   ansible.builtin.import_tasks: packages.yml
+  tags:
+    - xlibre:packages
+    - xlibre:install
 
 - name: Configure X11 startup
-  ansible.builtin.import_tasks: xinitrc.yml
+  ansible.builtin.import_tasks: configure.yml
+  tags:
+    - xlibre:configure
+
+- name: Validate XLibre
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - xlibre:validation

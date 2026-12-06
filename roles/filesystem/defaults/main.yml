@@ -1,0 +1,11 @@
+---
+# Filesystem packages and ZRAM tuning. Package names and tunables are
+# external-world defaults.
+filesystem_package_sets:
+  - name: ZRAM generator
+    packages:
+      - zram-generator
+      - zram-generator-defaults
+
+filesystem_zram_size: "ram / 2"
+filesystem_zram_compression: "zstd"

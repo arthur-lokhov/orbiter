@@ -1,51 +1,42 @@
 ---
-- name: "Razorwing | 02 | Desktop configuration"
+- name: "Orbiter | 02 | Desktop configuration"
   hosts: workstation
   become: true
   gather_facts: true
   serial: 1
   any_errors_fatal: true
 
+  # Every network and package task inherits the configured proxy.
+  environment: "{{ proxy_env }}"
+
   pre_tasks:
-    - name: Verify target operating system
-      ansible.builtin.assert:
-        that:
-          - ansible_facts["distribution"] == "Fedora"
-          - ansible_facts["distribution_major_version"] == "45"
-        fail_msg: >-
-          This playbook currently targets Fedora 45.
-          Detected {{ ansible_facts["distribution"] }}
-          {{ ansible_facts["distribution_version"] }}.
+    - name: Run preflight checks
+      ansible.builtin.import_tasks: tasks/preflight.yml
+      tags:
+        - always
+
+    - name: Resolve workstation account facts
+      ansible.builtin.import_tasks: tasks/workstation_facts.yml
+      tags:
+        - always
 
   roles:
     - role: xlibre
       tags:
         - xlibre
-        - packages
 
     - role: display_manager
       tags:
         - display_manager
-        - login
-        - packages
 
     - role: nvidia
       tags:
         - nvidia
-        - drivers
-        - packages
-        - media
 
     - role: desktop_environment
       tags:
         - desktop_environment
-        - desktop
-        - i3
-        - themes
-        - packages
 
     - role: desktop_theme
       tags:
         - desktop_theme
-        - desktop
-        - themes

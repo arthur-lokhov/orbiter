@@ -1,6 +1,5 @@
 ---
-hostname_name: razorwing
-
+# Local hostname resolution entries rendered into /etc/hosts.
 hostname_hosts:
   - ip: 127.0.0.1
     names:

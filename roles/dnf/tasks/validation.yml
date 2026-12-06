@@ -1,0 +1,75 @@
+---
+- name: Verify installed DNF packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            vars[ansible_role_name ~ '_package_sets']
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
+
+- name: Check repository mirror override
+  ansible.builtin.stat:
+    path: /etc/dnf/repos.override.d/80-orbiter-mirrors.repo
+  register: dnf_mirror_override
+
+- name: Verify repository mirror override state
+  ansible.builtin.assert:
+    that:
+      - (dnf_repository_mirrors | length > 0 and dnf_mirror_override.stat.exists)
+        or (dnf_repository_mirrors | length == 0 and not dnf_mirror_override.stat.exists)
+    fail_msg: Repository mirror override does not match the requested state.
+
+- name: Check Cisco OpenH264 override
+  ansible.builtin.stat:
+    path: /etc/dnf/repos.override.d/90-orbiter-cisco-openh264.repo
+  register: dnf_cisco_override
+
+- name: Verify Cisco OpenH264 override state
+  ansible.builtin.assert:
+    that:
+      - (dnf_cisco_openh264_disabled | bool and dnf_cisco_override.stat.exists)
+        or (not (dnf_cisco_openh264_disabled | bool) and not dnf_cisco_override.stat.exists)
+    fail_msg: Cisco OpenH264 override does not match the requested state.
+
+- name: Check RPM Fusion release packages
+  when: dnf_rpmfusion_enabled | bool
+  ansible.builtin.command:
+    argv:
+      - rpm
+      - -q
+      - rpmfusion-free-release
+      - rpmfusion-nonfree-release
+  register: dnf_rpmfusion_validation
+  changed_when: false
+
+- name: Verify RPM Fusion release packages
+  when: dnf_rpmfusion_enabled | bool
+  ansible.builtin.assert:
+    that:
+      - dnf_rpmfusion_validation.rc == 0
+    fail_msg: RPM Fusion release packages are not installed.
+
+- name: Read DNF automatic timer state
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-enabled
+      - dnf5-automatic.timer
+  register: dnf_automatic_timer
+  changed_when: false
+  failed_when: false
+
+- name: Verify DNF automatic timer state
+  ansible.builtin.assert:
+    that:
+      - >-
+        (dnf_automatic_enabled | bool and dnf_automatic_timer.stdout == 'enabled')
+        or (not (dnf_automatic_enabled | bool) and dnf_automatic_timer.stdout == 'disabled')
+    fail_msg: DNF automatic timer state does not match the requested state.

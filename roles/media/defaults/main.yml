@@ -1,0 +1,30 @@
+---
+# Multimedia packages. Package names and the RPM Fusion FFmpeg replacement
+# live in defaults.
+media_package_sets:
+  - name: Full RPM Fusion FFmpeg
+    packages:
+      - ffmpeg
+      - ffmpeg-libs
+    allowerasing: true
+
+  - name: GStreamer multimedia group
+    packages:
+      - "@multimedia"
+    install_weak_deps: false
+    exclude:
+      - PackageKit-gstreamer-plugin
+
+  - name: Additional multimedia libraries
+    packages:
+      - gstreamer1-plugins-bad-freeworld
+      - gstreamer1-plugins-ugly
+      - gstreamer1-plugin-libav
+      - libva
+      - libva-utils
+
+  - name: Media applications
+    packages:
+      - mpv
+      - obs-studio
+      - kdenlive

@@ -1,0 +1,116 @@
+---
+- name: Verify installed network stack packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            vars[ansible_role_name ~ '_package_sets']
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
+
+- name: Validate the Netplan configuration
+  ansible.builtin.command:
+    argv:
+      - netplan
+      - generate
+  changed_when: false
+
+- name: Verify systemd-networkd is active
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-active
+      - systemd-networkd.service
+  changed_when: false
+
+- name: Verify systemd-resolved is active
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-active
+      - systemd-resolved.service
+  changed_when: false
+
+- name: Verify the primary wired interface has an IPv4 address
+  ansible.builtin.command:
+    argv:
+      - ip
+      - -4
+      - -o
+      - address
+      - show
+      - dev
+      - "{{ network_stack_interface }}"
+      - scope
+      - global
+  register: network_stack_interface_address
+  changed_when: false
+  failed_when: network_stack_interface_address.stdout | length == 0
+
+- name: Verify the default IPv4 route
+  ansible.builtin.command:
+    argv:
+      - ip
+      - -4
+      - route
+      - show
+      - default
+  register: network_stack_default_route
+  changed_when: false
+  failed_when: network_stack_default_route.stdout | length == 0
+
+- name: Verify DNS resolver configuration
+  ansible.builtin.command:
+    argv:
+      - resolvectl
+      - status
+  changed_when: false
+
+- name: Read available TCP congestion control algorithms
+  ansible.builtin.command:
+    argv:
+      - sysctl
+      - -n
+      - net.ipv4.tcp_available_congestion_control
+  register: network_stack_available_congestion_control
+  changed_when: false
+
+- name: Verify the requested TCP congestion control is available
+  ansible.builtin.assert:
+    that:
+      - network_stack_tcp_congestion_control in network_stack_available_congestion_control.stdout.split()
+    fail_msg: >-
+      Requested TCP congestion control algorithm
+      {{ network_stack_tcp_congestion_control }} is not available in the
+      running kernel.
+
+- name: Read the active default queueing discipline
+  ansible.builtin.command:
+    argv:
+      - sysctl
+      - -n
+      - net.core.default_qdisc
+  register: network_stack_active_qdisc
+  changed_when: false
+
+- name: Verify the requested default queueing discipline
+  ansible.builtin.assert:
+    that:
+      - network_stack_active_qdisc.stdout == network_stack_default_qdisc
+
+- name: Verify the Wi-Fi interface is present
+  when: network_stack_wifi_enabled | bool
+  ansible.builtin.command:
+    argv:
+      - ip
+      - link
+      - show
+      - dev
+      - "{{ network_stack_wifi_interface }}"
+  changed_when: false

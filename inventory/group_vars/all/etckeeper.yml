@@ -1,0 +1,8 @@
+---
+# Local Git identity used for /etc commits on this installation.
+etckeeper_git_name: "Razorwing Configuration Manager"
+etckeeper_git_email: "root@razorwing.local"
+
+# Daily commits are disabled to keep the history intentional.
+# Package-manager transactions are handled by the DNF5 plugin.
+etckeeper_daily_autocommits: false

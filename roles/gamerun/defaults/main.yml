@@ -1,0 +1,17 @@
+---
+# Gaming packages and upstream GE-Proton source. Package names and the
+# GitHub endpoint live in defaults.
+gamerun_package_sets:
+  - name: Gaming packages
+    packages:
+      - steam
+      - gamemode
+      - glibc.i686
+      - goverlay
+      - mangohud
+      - mangohud.i686
+
+gamerun_gamemode_group: gamemode
+gamerun_multilib_package: glibc.i686
+gamerun_ge_release_url: >-
+  https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest

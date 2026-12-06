@@ -1,6 +1,21 @@
 ---
-- name: Configure OpenDoas
-  ansible.builtin.import_tasks: doas.yml
+- name: Install OpenDoas
+  ansible.builtin.import_tasks: packages.yml
+  tags:
+    - opendoas:packages
+    - opendoas:install
 
-- name: Install sudo compatibility shim
+- name: Configure OpenDoas
+  ansible.builtin.import_tasks: configure.yml
+  tags:
+    - opendoas:configure
+
+- name: Install the sudo compatibility shim
   ansible.builtin.import_tasks: shim.yml
+  tags:
+    - opendoas:shim
+
+- name: Validate OpenDoas
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - opendoas:validation

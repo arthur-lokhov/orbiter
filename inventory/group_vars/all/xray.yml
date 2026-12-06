@@ -1,0 +1,4 @@
+---
+# Xray is installed from the upstream release script on this machine.
+xray_manage_config: true
+xray_service_enabled: true

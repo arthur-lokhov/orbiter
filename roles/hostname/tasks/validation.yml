@@ -1,0 +1,27 @@
+---
+- name: Read the active hostname
+  ansible.builtin.command:
+    argv:
+      - hostname
+  register: hostname_active
+  changed_when: false
+
+- name: Verify the active hostname
+  ansible.builtin.assert:
+    that:
+      - hostname_active.stdout == hostname_name
+    fail_msg: >-
+      The active hostname is {{ hostname_active.stdout }},
+      expected {{ hostname_name }}.
+
+- name: Verify /etc/hosts exists
+  ansible.builtin.stat:
+    path: /etc/hosts
+  register: hostname_hosts_file
+
+- name: Assert /etc/hosts is a regular file
+  ansible.builtin.assert:
+    that:
+      - hostname_hosts_file.stat.exists
+      - hostname_hosts_file.stat.isreg
+    fail_msg: /etc/hosts is missing or is not a regular file.

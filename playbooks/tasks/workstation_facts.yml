@@ -1,0 +1,23 @@
+---
+# Shared workstation account facts. Imported by every playbook with the
+# "always" tag so role tasks never parse getent output themselves.
+- name: Resolve workstation account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: Resolve workstation primary group
+  ansible.builtin.command:
+    argv:
+      - id
+      - -gn
+      - "{{ workstation_user }}"
+  register: workstation_primary_group
+  changed_when: false
+
+- name: Publish workstation account facts
+  ansible.builtin.set_fact:
+    workstation_uid: "{{ ansible_facts['getent_passwd'][workstation_user][1] }}"
+    workstation_gid: "{{ ansible_facts['getent_passwd'][workstation_user][2] }}"
+    workstation_home: "{{ ansible_facts['getent_passwd'][workstation_user][4] }}"
+    workstation_group: "{{ workstation_primary_group.stdout }}"
