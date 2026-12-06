@@ -140,11 +140,27 @@
         state: started
         enabled: true
 
-- name: Remove NetworkManager packages after a successful migration
-  ansible.builtin.dnf:
-    name:
+- name: Define NetworkManager packages to remove
+  ansible.builtin.set_fact:
+    network_stack_packages_to_remove:
       - NetworkManager
       - NetworkManager-wifi
       - netplan-default-backend-NetworkManager
+      - network-manager-applet
+    # NetworkManager-libnm is retained because Steam requires it.
+
+- name: Filter installed NetworkManager packages
+  ansible.builtin.set_fact:
+    network_stack_packages_to_remove: >-
+      {{
+        network_stack_packages_to_remove
+        | select('in', ansible_facts['packages'].keys() | list)
+        | list
+      }}
+
+- name: Remove installed NetworkManager packages
+  ansible.builtin.dnf:
+    name: "{{ network_stack_packages_to_remove }}"
     state: absent
   environment: "{{ proxy_env }}"
+  when: network_stack_packages_to_remove | length > 0

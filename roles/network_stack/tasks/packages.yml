@@ -9,7 +9,7 @@
     allowerasing: "{{ item.allowerasing | default(false) }}"
     install_weak_deps: "{{ item.install_weak_deps | default(true) }}"
     exclude: "{{ item.exclude | default(omit) }}"
-  loop: "{{ vars[ansible_role_name ~ '_package_sets'] }}"
+  loop: "{{ query('ansible.builtin.vars', ansible_role_name ~ '_package_sets') | first }}"
   loop_control:
     label: "{{ item.name | default(item.packages | join(', ')) }}"
   when: item.when | default(true) | bool

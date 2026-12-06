@@ -5,7 +5,7 @@
       {{
         ['rpm', '-q']
         + (
-            vars[ansible_role_name ~ '_package_sets']
+            query('ansible.builtin.vars', ansible_role_name ~ '_package_sets') | first
             | selectattr('state', 'undefined')
             | map(attribute='packages')
             | flatten

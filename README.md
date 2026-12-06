@@ -114,7 +114,7 @@ Copy this file verbatim into every role that installs packages. Do not add role-
     allowerasing: "{{ item.allowerasing | default(false) }}"
     install_weak_deps: "{{ item.install_weak_deps | default(true) }}"
     exclude: "{{ item.exclude | default(omit) }}"
-  loop: "{{ vars[ansible_role_name ~ '_package_sets'] }}"
+  loop: "{{ query('ansible.builtin.vars', ansible_role_name ~ '_package_sets') | first }}"
   loop_control:
     label: "{{ item.name | default(item.packages | join(', ')) }}"
   when: item.when | default(true) | bool
@@ -224,6 +224,7 @@ Strictly avoid deprecated or ambiguous Ansible patterns:
 
 - Use `ansible_facts['key']`, never injected top-level names such as `ansible_distribution`.
 - Use `ansible_role_name`, never the legacy `role_name`.
+- For dynamic variable names, use `query('ansible.builtin.vars', variable_name) | first`; never access the internal `vars` dictionary using bracket notation.
 - Use fully qualified module names: `ansible.builtin.dnf`, `ansible.builtin.systemd_service`, `ansible.builtin.import_tasks`. Do not mix `dnf` and `dnf5`; the canonical package module is `ansible.builtin.dnf`.
 - Use `ansible.builtin.import_tasks` for static imports. Do not use the old `include` action.
 - Use `loop`, not `with_items` / `with_dict`.
