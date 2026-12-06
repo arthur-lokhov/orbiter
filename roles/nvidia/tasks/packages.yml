@@ -27,5 +27,6 @@
     name:
       - nvidia-driver
       - kmod-nvidia-open-dkms
+      - nvidia-driver-cuda-libs
     state: present
   register: nvidia_driver_packages
