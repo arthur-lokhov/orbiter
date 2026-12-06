@@ -4,38 +4,224 @@
     database: passwd
     key: "{{ workstation_user }}"
 
-- name: Get latest GE-Proton release
-  ansible.builtin.uri:
-    url: https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest
-    return_content: true
-  register: gamerun_ge_release
+- name: Define Steam paths
+  ansible.builtin.set_fact:
+    gamerun_ge_home: "{{ ansible_facts.getent_passwd[workstation_user][4] }}"
+    gamerun_steam_link: >-
+      {{ ansible_facts.getent_passwd[workstation_user][4] }}/.steam/steam
+    gamerun_steam_directory: >-
+      {{ ansible_facts.getent_passwd[workstation_user][4] }}/.local/share/Steam
 
-- name: Create Steam compatibility tools directory
-  ansible.builtin.file:
-    path: "{{ ansible_facts.getent_passwd[workstation_user][4] }}/.steam/steam/compatibilitytools.d"
-    state: directory
-    owner: "{{ workstation_user }}"
-    group: "{{ workstation_user }}"
-    mode: "0755"
+- name: Check Steam compatibility directory link
+  ansible.builtin.stat:
+    path: "{{ gamerun_steam_link }}"
+    follow: false
+  register: gamerun_steam_link_status
 
-- name: Download GE-Proton archive
-  ansible.builtin.get_url:
-    url: >-
+- name: Check Steam data directory
+  ansible.builtin.stat:
+    path: "{{ gamerun_steam_directory }}"
+  register: gamerun_steam_directory_status
+
+- name: Determine whether Steam is initialized
+  ansible.builtin.set_fact:
+    gamerun_steam_initialized: >-
       {{
-        gamerun_ge_release.json.assets
-        | selectattr('name', 'search', '-x86_64\.tar\.gz$')
-        | map(attribute='browser_download_url')
-        | first
+        gamerun_steam_link_status.stat.islnk | default(false) and
+        gamerun_steam_directory_status.stat.isdir | default(false)
       }}
-    dest: "/var/tmp/{{ gamerun_ge_release.json.tag_name }}-x86_64.tar.gz"
-    mode: "0644"
 
-- name: Extract GE-Proton
-  ansible.builtin.unarchive:
-    src: "/var/tmp/{{ gamerun_ge_release.json.tag_name }}-x86_64.tar.gz"
-    dest: "{{ ansible_facts.getent_passwd[workstation_user][4] }}/.steam/steam/compatibilitytools.d"
-    remote_src: true
-    owner: "{{ workstation_user }}"
-    group: "{{ workstation_user }}"
-    creates: >-
-      {{ ansible_facts.getent_passwd[workstation_user][4] }}/.steam/steam/compatibilitytools.d/{{ gamerun_ge_release.json.tag_name }}
+- name: Report skipped GE-Proton installation
+  ansible.builtin.debug:
+    msg: >-
+      Steam has not been initialized yet.
+      Launch Steam once, complete its initial setup, and rerun this playbook
+      to install GE-Proton.
+  when: not gamerun_steam_initialized
+
+- name: Install GE-Proton
+  when: gamerun_steam_initialized
+  block:
+    - name: Get latest GE-Proton release
+      ansible.builtin.uri:
+        url: https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest
+        headers:
+          Accept: application/vnd.github+json
+        return_content: true
+        status_code: 200
+      register: gamerun_ge_release
+
+    - name: Find GE-Proton x86_64 archive
+      ansible.builtin.set_fact:
+        gamerun_ge_archives: >-
+          {{
+            gamerun_ge_release.json.assets
+            | selectattr(
+                'name',
+                'equalto',
+                gamerun_ge_release.json.tag_name ~ '-x86_64.tar.gz'
+              )
+            | list
+          }}
+
+    - name: Find GE-Proton SHA-512 checksum
+      ansible.builtin.set_fact:
+        gamerun_ge_checksums: >-
+          {{
+            gamerun_ge_release.json.assets
+            | selectattr(
+                'name',
+                'equalto',
+                gamerun_ge_release.json.tag_name ~ '-x86_64.sha512sum'
+              )
+            | list
+          }}
+
+    - name: Verify GE-Proton release assets
+      ansible.builtin.assert:
+        that:
+          - gamerun_ge_archives | length == 1
+          - gamerun_ge_checksums | length == 1
+        fail_msg: >-
+          Could not find exactly one x86_64 archive and SHA-512 checksum
+          for {{ gamerun_ge_release.json.tag_name }}.
+
+    - name: Define GE-Proton installation paths
+      ansible.builtin.set_fact:
+        gamerun_ge_tag: "{{ gamerun_ge_release.json.tag_name }}"
+        gamerun_ge_archive: >-
+          /var/tmp/{{ gamerun_ge_release.json.tag_name }}-x86_64.tar.gz
+        gamerun_ge_checksum: >-
+          /var/tmp/{{ gamerun_ge_release.json.tag_name }}-x86_64.sha512sum
+
+    - name: Define GE-Proton directories
+      ansible.builtin.set_fact:
+        gamerun_ge_compatibility_dir: "{{ gamerun_steam_link }}/compatibilitytools.d"
+        gamerun_ge_install_dir: >-
+          {{ gamerun_steam_link }}/compatibilitytools.d/{{ gamerun_ge_tag }}
+        gamerun_ge_staging_dir: >-
+          {{ gamerun_steam_link }}/compatibilitytools.d/.staging-{{ gamerun_ge_tag }}
+        gamerun_ge_extracted_dir: >-
+          {{ gamerun_steam_link }}/compatibilitytools.d/.staging-{{ gamerun_ge_tag }}/{{ gamerun_ge_tag }}-x86_64
+
+    - name: Check existing GE-Proton installation
+      ansible.builtin.stat:
+        path: "{{ gamerun_ge_install_dir }}/compatibilitytool.vdf"
+      register: gamerun_ge_installed
+
+    - name: Check existing GE-Proton installation directory
+      ansible.builtin.stat:
+        path: "{{ gamerun_ge_install_dir }}"
+      register: gamerun_ge_install_dir_status
+
+    - name: Reject incomplete existing GE-Proton installation
+      ansible.builtin.assert:
+        that:
+          - >-
+            not gamerun_ge_install_dir_status.stat.exists or
+            gamerun_ge_installed.stat.exists
+        fail_msg: >-
+          {{ gamerun_ge_install_dir }} already exists but has no
+          compatibilitytool.vdf. Refusing to overwrite it automatically.
+
+    - name: Create Steam compatibility tools directory
+      ansible.builtin.file:
+        path: "{{ gamerun_ge_compatibility_dir }}"
+        state: directory
+        owner: "{{ workstation_user }}"
+        group: "{{ workstation_user }}"
+        mode: "0755"
+
+    - name: Download GE-Proton archive
+      ansible.builtin.get_url:
+        url: "{{ gamerun_ge_archives[0].browser_download_url }}"
+        dest: "{{ gamerun_ge_archive }}"
+        mode: "0644"
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Download GE-Proton checksum
+      ansible.builtin.get_url:
+        url: "{{ gamerun_ge_checksums[0].browser_download_url }}"
+        dest: "{{ gamerun_ge_checksum }}"
+        mode: "0644"
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Verify GE-Proton archive checksum
+      ansible.builtin.command:
+        argv:
+          - sha512sum
+          - --check
+          - "{{ gamerun_ge_checksum }}"
+      args:
+        chdir: /var/tmp
+      changed_when: false
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Remove stale GE-Proton staging directory
+      ansible.builtin.file:
+        path: "{{ gamerun_ge_staging_dir }}"
+        state: absent
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Create GE-Proton staging directory
+      ansible.builtin.file:
+        path: "{{ gamerun_ge_staging_dir }}"
+        state: directory
+        owner: "{{ workstation_user }}"
+        group: "{{ workstation_user }}"
+        mode: "0755"
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Extract GE-Proton into staging directory
+      ansible.builtin.unarchive:
+        src: "{{ gamerun_ge_archive }}"
+        dest: "{{ gamerun_ge_staging_dir }}"
+        remote_src: true
+        owner: "{{ workstation_user }}"
+        group: "{{ workstation_user }}"
+        creates: "{{ gamerun_ge_extracted_dir }}/compatibilitytool.vdf"
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Verify extracted GE-Proton manifest
+      ansible.builtin.stat:
+        path: "{{ gamerun_ge_extracted_dir }}/compatibilitytool.vdf"
+      register: gamerun_ge_manifest
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Validate extracted GE-Proton
+      ansible.builtin.assert:
+        that:
+          - gamerun_ge_manifest.stat.exists
+          - gamerun_ge_manifest.stat.isreg
+        fail_msg: >-
+          GE-Proton archive did not contain the expected compatibilitytool.vdf.
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Install verified GE-Proton release
+      ansible.builtin.command:
+        argv:
+          - mv
+          - --
+          - "{{ gamerun_ge_extracted_dir }}"
+          - "{{ gamerun_ge_install_dir }}"
+        creates: "{{ gamerun_ge_install_dir }}/compatibilitytool.vdf"
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Remove GE-Proton staging directory
+      ansible.builtin.file:
+        path: "{{ gamerun_ge_staging_dir }}"
+        state: absent
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Remove downloaded GE-Proton archive
+      ansible.builtin.file:
+        path: "{{ gamerun_ge_archive }}"
+        state: absent
+      when: not gamerun_ge_installed.stat.exists
+
+    - name: Remove downloaded GE-Proton checksum
+      ansible.builtin.file:
+        path: "{{ gamerun_ge_checksum }}"
+        state: absent
+      when: not gamerun_ge_installed.stat.exists
+

@@ -8,14 +8,25 @@
       - glibc.i686
   register: gamerun_multilib
   changed_when: false
-  failed_when:
-    - gamerun_multilib.rc != 0
-    - gamerun_multilib.stdout | trim | length == 0
+  failed_when: >-
+    gamerun_multilib.rc != 0 or
+    gamerun_multilib.stdout | trim | length == 0
 
-- name: Install Steam and GameMode
+- name: Install gaming packages
   ansible.builtin.dnf:
     name:
       - steam
       - gamemode
       - glibc.i686
+      - goverlay
+      - mangohud
+      - mangohud.i686
     state: present
+
+- name: Add workstation user to GameMode group
+  ansible.builtin.user:
+    name: "{{ workstation_user }}"
+    groups:
+      - gamemode
+    append: true
+

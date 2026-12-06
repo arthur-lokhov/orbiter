@@ -37,8 +37,3 @@
         - i3
         - themes
         - packages
-
-    - role: gamerun
-      tags:
-        - gamerun
-        - packages

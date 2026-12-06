@@ -1,0 +1,25 @@
+---
+- name: "Razorwing | 03 | Optional settings"
+  hosts: workstation
+  become: true
+  gather_facts: true
+  serial: 1
+  any_errors_fatal: true
+
+  pre_tasks:
+    - name: Verify target operating system
+      ansible.builtin.assert:
+        that:
+          - ansible_facts["distribution"] == "Fedora"
+          - ansible_facts["distribution_major_version"] == "45"
+        fail_msg: >-
+          This playbook currently targets Fedora 45.
+          Detected {{ ansible_facts["distribution"] }}
+          {{ ansible_facts["distribution_version"] }}.
+
+  roles:
+    - role: gamerun
+      tags:
+        - gamerun
+        - packages
+
