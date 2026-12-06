@@ -1,0 +1,7 @@
+[Unit]
+Description=Prune unused Podman images older than 24 hours
+Documentation=https://docs.podman.io/en/stable/markdown/podman-image-prune.1.html
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/podman image prune --all --filter until=24h --force

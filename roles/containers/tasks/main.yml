@@ -1,0 +1,12 @@
+---
+- name: Install container packages
+  ansible.builtin.import_tasks: packages.yml
+
+- name: Configure rootless container environment
+  ansible.builtin.import_tasks: rootless.yml
+
+- name: Configure container image cleanup
+  ansible.builtin.import_tasks: cleanup.yml
+
+- name: Validate container environment
+  ansible.builtin.import_tasks: validation.yml

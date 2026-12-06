@@ -1,0 +1,14 @@
+---
+- name: Install container packages
+  ansible.builtin.dnf:
+    name:
+      - podman
+      - podman-compose
+      - buildah
+      - skopeo
+      - crun
+      - netavark
+      - aardvark-dns
+      - passt
+      - fuse-overlayfs
+    state: present

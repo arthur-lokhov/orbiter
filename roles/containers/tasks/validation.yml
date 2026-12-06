@@ -1,0 +1,72 @@
+---
+- name: Resolve container user information
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: Inspect rootless Podman mode
+  ansible.builtin.command:
+    argv:
+      - podman
+      - info
+      - --format
+      - "{{ '{{' }}.Host.Security.Rootless{{ '}}' }}"
+  become_user: "{{ workstation_user }}"
+  register: containers_rootless_status
+  changed_when: false
+  check_mode: false
+
+- name: Verify rootless Podman mode
+  ansible.builtin.assert:
+    that:
+      - containers_rootless_status.stdout == "true"
+    fail_msg: >-
+      Podman is not running in rootless mode for
+      {{ workstation_user }}.
+
+- name: Inspect Podman network backend
+  ansible.builtin.command:
+    argv:
+      - podman
+      - info
+      - --format
+      - "{{ '{{' }}.Host.NetworkBackend{{ '}}' }}"
+  become_user: "{{ workstation_user }}"
+  register: containers_network_backend
+  changed_when: false
+  check_mode: false
+
+- name: Verify Netavark network backend
+  ansible.builtin.assert:
+    that:
+      - containers_network_backend.stdout == "netavark"
+    fail_msg: >-
+      Expected Netavark network backend,
+      detected {{ containers_network_backend.stdout }}.
+
+- name: Inspect Podman OCI runtime
+  ansible.builtin.command:
+    argv:
+      - podman
+      - info
+      - --format
+      - "{{ '{{' }}.Host.OCIRuntime.Name{{ '}}' }}"
+  become_user: "{{ workstation_user }}"
+  register: containers_oci_runtime
+  changed_when: false
+  check_mode: false
+
+- name: Verify crun OCI runtime
+  ansible.builtin.assert:
+    that:
+      - containers_oci_runtime.stdout == "crun"
+    fail_msg: >-
+      Expected crun OCI runtime,
+      detected {{ containers_oci_runtime.stdout }}.
+
+- name: Display container environment
+  ansible.builtin.debug:
+    msg:
+      - "Rootless: {{ containers_rootless_status.stdout }}"
+      - "Network backend: {{ containers_network_backend.stdout }}"
+      - "OCI runtime: {{ containers_oci_runtime.stdout }}"

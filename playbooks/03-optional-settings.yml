@@ -27,3 +27,9 @@
       tags:
         - media
         - packages
+
+    - role: containers
+      tags:
+        - podman
+        - containers
+        - packages
