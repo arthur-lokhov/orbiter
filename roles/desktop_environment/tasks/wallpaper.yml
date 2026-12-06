@@ -1,0 +1,8 @@
+---
+- name: Copy desktop wallpaper
+  ansible.builtin.copy:
+    src: wallpaper.jpg
+    dest: "{{ workstation_home }}/wallpaper.jpg"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_user }}"
+    mode: "0644"

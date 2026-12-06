@@ -31,3 +31,6 @@
 
 - name: Configure graphical session lifecycle
   ansible.builtin.import_tasks: session.yml
+
+- name: Configure desktop wallpaper
+  ansible.builtin.import_tasks: wallpaper.yml
