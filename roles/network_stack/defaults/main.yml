@@ -14,11 +14,18 @@ network_stack_package_sets:
   - name: NetworkManager VPN plugins
     packages:
       - NetworkManager-openvpn
+      - NetworkManager-openvpn-gnome
       - NetworkManager-l2tp
+      - NetworkManager-l2tp-gnome
       - NetworkManager-libreswan
+      - NetworkManager-libreswan-gnome
       # Fedora has no NetworkManager-wireguard package. WireGuard support is
       # built into NetworkManager and only needs the userspace tools.
       - wireguard-tools
+
+  - name: L2TP kernel modules
+    packages:
+      - kernel-modules-extra
 
   - name: Intel Wi-Fi firmware
     packages:

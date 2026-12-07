@@ -185,3 +185,76 @@
       - dev
       - "{{ network_stack_wifi_interface }}"
   changed_when: false
+
+- name: Read effective L2TP module blacklist configuration
+  ansible.builtin.command:
+    argv:
+      - modprobe
+      - -c
+  register: network_stack_modprobe_config
+  changed_when: false
+
+- name: Verify required L2TP modules are not blacklisted
+  ansible.builtin.assert:
+    that:
+      - "'blacklist l2tp_netlink' not in network_stack_modprobe_config.stdout"
+      - "'blacklist l2tp_ppp' not in network_stack_modprobe_config.stdout"
+    fail_msg: >-
+      Required L2TP kernel modules are still blacklisted.
+
+- name: Read persistent L2TP module loading configuration
+  ansible.builtin.slurp:
+    src: /etc/modules-load.d/orbiter-l2tp.conf
+  register: network_stack_l2tp_modules_load_config
+
+- name: Verify persistent L2TP module loading configuration
+  ansible.builtin.assert:
+    that:
+      - "'l2tp_netlink' in (network_stack_l2tp_modules_load_config.content | b64decode).splitlines()"
+      - "'l2tp_ppp' in (network_stack_l2tp_modules_load_config.content | b64decode).splitlines()"
+    fail_msg: >-
+      Persistent L2TP module loading configuration is missing required modules.
+
+- name: Check L2TP Netlink module availability for the running kernel
+  ansible.builtin.command:
+    argv:
+      - modinfo
+      - -k
+      - "{{ ansible_facts['kernel'] }}"
+      - l2tp_netlink
+  register: network_stack_l2tp_netlink_available
+  changed_when: false
+  failed_when: false
+
+- name: Check L2TP PPP module availability for the running kernel
+  ansible.builtin.command:
+    argv:
+      - modinfo
+      - -k
+      - "{{ ansible_facts['kernel'] }}"
+      - l2tp_ppp
+  register: network_stack_l2tp_ppp_available
+  changed_when: false
+  failed_when: false
+
+- name: Check whether the L2TP Netlink module is loaded
+  ansible.builtin.stat:
+    path: /sys/module/l2tp_netlink
+  register: network_stack_l2tp_netlink_validation
+
+- name: Check whether the L2TP PPP module is loaded
+  ansible.builtin.stat:
+    path: /sys/module/l2tp_ppp
+  register: network_stack_l2tp_ppp_validation
+
+- name: Verify L2TP modules are loaded when available for the running kernel
+  ansible.builtin.assert:
+    that:
+      - >-
+        network_stack_l2tp_netlink_available.rc != 0 or
+        network_stack_l2tp_netlink_validation.stat.exists
+      - >-
+        network_stack_l2tp_ppp_available.rc != 0 or
+        network_stack_l2tp_ppp_validation.stat.exists
+    fail_msg: >-
+      An L2TP module is available for the running kernel but is not loaded.

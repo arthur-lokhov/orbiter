@@ -1,0 +1,98 @@
+---
+- name: Remove the L2TP Netlink module blacklist
+  ansible.builtin.lineinfile:
+    path: /etc/modprobe.d/l2tp_netlink-blacklist.conf
+    regexp: '^blacklist\s+l2tp_netlink\s*$'
+    state: absent
+
+- name: Remove the L2TP PPP module blacklist
+  ansible.builtin.lineinfile:
+    path: /etc/modprobe.d/l2tp_ppp-blacklist.conf
+    regexp: '^blacklist\s+l2tp_ppp\s*$'
+    state: absent
+
+- name: Configure persistent L2TP module loading
+  ansible.builtin.template:
+    src: l2tp-modules-load.conf.j2
+    dest: /etc/modules-load.d/orbiter-l2tp.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Check whether the L2TP Netlink module is loaded
+  ansible.builtin.stat:
+    path: /sys/module/l2tp_netlink
+  register: network_stack_l2tp_netlink_loaded
+
+- name: Load the L2TP Netlink module
+  ansible.builtin.command:
+    argv:
+      - modprobe
+      - l2tp_netlink
+  when: not network_stack_l2tp_netlink_loaded.stat.exists
+  changed_when: true
+
+- name: Check whether the L2TP PPP module is loaded
+  ansible.builtin.stat:
+    path: /sys/module/l2tp_ppp
+  register: network_stack_l2tp_ppp_loaded
+
+- name: Load the L2TP PPP module
+  ansible.builtin.command:
+    argv:
+      - modprobe
+      - l2tp_ppp
+  when: not network_stack_l2tp_ppp_loaded.stat.exists
+  changed_when: true
+
+- name: Check L2TP Netlink module availability for the running kernel
+  ansible.builtin.command:
+    argv:
+      - modinfo
+      - -k
+      - "{{ ansible_facts['kernel'] }}"
+      - l2tp_netlink
+  register: network_stack_l2tp_netlink_available
+  changed_when: false
+  failed_when: false
+
+- name: Check L2TP PPP module availability for the running kernel
+  ansible.builtin.command:
+    argv:
+      - modinfo
+      - -k
+      - "{{ ansible_facts['kernel'] }}"
+      - l2tp_ppp
+  register: network_stack_l2tp_ppp_available
+  changed_when: false
+  failed_when: false
+
+- name: Check whether the L2TP Netlink module is loaded
+  ansible.builtin.stat:
+    path: /sys/module/l2tp_netlink
+  register: network_stack_l2tp_netlink_loaded
+
+- name: Load the L2TP Netlink module
+  ansible.builtin.command:
+    argv:
+      - modprobe
+      - l2tp_netlink
+  when:
+    - network_stack_l2tp_netlink_available.rc == 0
+    - not network_stack_l2tp_netlink_loaded.stat.exists
+  changed_when: true
+
+- name: Check whether the L2TP PPP module is loaded
+  ansible.builtin.stat:
+    path: /sys/module/l2tp_ppp
+  register: network_stack_l2tp_ppp_loaded
+
+- name: Load the L2TP PPP module
+  ansible.builtin.command:
+    argv:
+      - modprobe
+      - l2tp_ppp
+  when:
+    - network_stack_l2tp_ppp_available.rc == 0
+    - not network_stack_l2tp_ppp_loaded.stat.exists
+  changed_when: true

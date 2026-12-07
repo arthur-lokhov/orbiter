@@ -5,6 +5,11 @@
     - network_stack:packages
     - network_stack:install
 
+- name: Configure L2TP kernel modules
+  ansible.builtin.import_tasks: l2tp.yml
+  tags:
+    - network_stack:l2tp
+
 - name: Configure NetworkManager
   ansible.builtin.import_tasks: networkmanager.yml
   tags:
