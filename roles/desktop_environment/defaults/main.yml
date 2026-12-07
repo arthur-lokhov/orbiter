@@ -22,6 +22,7 @@ desktop_environment_package_sets:
       - xfce-polkit
       - gpick
       - dbus-daemon
+      - dex-autostart
 
   - name: Noto fonts
     packages:

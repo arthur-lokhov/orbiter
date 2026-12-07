@@ -1,0 +1,17 @@
+---
+- name: Create the user XDG autostart directory
+  ansible.builtin.file:
+    path: "{{ workstation_home }}/.config/autostart"
+    state: directory
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0755"
+
+- name: Disable the system NetworkManager applet autostart
+  ansible.builtin.template:
+    src: autostart/nm-applet.desktop.j2
+    dest: "{{ workstation_home }}/.config/autostart/nm-applet.desktop"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+

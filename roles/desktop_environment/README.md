@@ -10,6 +10,7 @@ Installs the i3 desktop environment, fonts and user configuration.
 | `fonts.yml` | `desktop_environment:fonts` | Installs the Ubuntu Mono Nerd Font. |
 | `directories.yml` | `desktop_environment:directories` | Creates config and XDG user directories. |
 | `configure.yml` | `desktop_environment:configure` | Renders the application configuration files. |
+| `autostart.yml` | `desktop_environment:autostart` | Disables the system NetworkManager applet autostart through a user XDG override. |
 | `session.yml` | `desktop_environment:session` | Installs the user systemd session units. |
 | `wallpaper.yml` | `desktop_environment:wallpaper` | Copies the wallpaper. |
 | `validation.yml` | `desktop_environment:validation` | Verifies packages, configuration files and the font. |
@@ -33,6 +34,7 @@ Installs the i3 desktop environment, fonts and user configuration.
 ## Templates
 
 - `templates/i3/config.j2`
+- `templates/autostart/nm-applet.desktop.j2`
 - `templates/i3-session.target.j2`
 - `templates/dunst/config.ini.j2`
 - `templates/kitty/kitty.conf.j2`
@@ -44,4 +46,17 @@ Installs the i3 desktop environment, fonts and user configuration.
 - `templates/systemd/user/*.service.j2`
 - `templates/user-dirs.dirs.j2`
 
+## NetworkManager applet
+
+The NetworkManager applet is started directly by i3 with `GTK_THEME=Orbiter-Dark`, ensuring its GTK3 interface uses the desktop theme.
+
+The system-provided `/etc/xdg/autostart/nm-applet.desktop` is disabled for the workstation user through `~/.config/autostart/nm-applet.desktop` with `Hidden=true`. This prevents `dex-autostart` from launching a second instance.
+
+Other XDG autostart applications continue to be started by `dex-autostart`.
+
+## Operations
+
 The font archive is downloaded to `/tmp` and removed in an `always` block. `Refresh the font cache` is the role handler.
+
+After changing the i3 startup configuration or the XDG autostart override, restart the i3 session to apply the changes.
+

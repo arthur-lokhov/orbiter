@@ -20,6 +20,11 @@
   tags:
     - desktop_environment:configure
 
+- name: Configure XDG autostart
+  ansible.builtin.import_tasks: autostart.yml
+  tags:
+    - desktop_environment:autostart
+
 - name: Configure the graphical session lifecycle
   ansible.builtin.import_tasks: session.yml
   tags:
