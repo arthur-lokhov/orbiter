@@ -121,6 +121,9 @@ exec --no-startup-id env GTK_THEME=Orbiter-Dark nm-applet
 # Wallpaper
 exec --no-startup-id sh -c 'test -f "$HOME/wallpaper.jpg" && feh --bg-fill "$HOME/wallpaper.jpg"'
 
+# Set keyboard repeat delay to 150 ms and repeat rate to 50 Hz.
+exec_always --no-startup-id xset r rate 150 50
+
 # Status bar
 bar {
     position bottom

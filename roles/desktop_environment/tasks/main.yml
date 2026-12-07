@@ -10,6 +10,11 @@
   tags:
     - desktop_environment:fonts
 
+- name: Configure the system keyboard
+  ansible.builtin.import_tasks: keyboard.yml
+  tags:
+    - desktop_environment:keyboard
+
 - name: Create desktop environment directories
   ansible.builtin.import_tasks: directories.yml
   tags:
