@@ -4,3 +4,7 @@
     argv:
       - netplan
       - apply
+
+- name: Reload the systemd manager configuration
+  ansible.builtin.systemd_service:
+    daemon_reload: true

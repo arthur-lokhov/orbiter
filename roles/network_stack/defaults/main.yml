@@ -25,6 +25,10 @@ network_stack_package_sets:
       - iwlwifi-mvm-firmware
     when: "{{ network_stack_wifi_enabled | bool }}"
 
+  - name: NetworkManager desktop applet
+    packages:
+      - network-manager-applet
+
 # Kernel networking tunables. Adjust only when kernel or upstream defaults
 # change.
 network_stack_tcp_congestion_control: "bbr"

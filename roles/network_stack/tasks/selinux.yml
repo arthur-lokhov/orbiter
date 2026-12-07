@@ -1,0 +1,33 @@
+---
+- name: Ensure the Netplan systemd drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/netplan-configure.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy the Netplan SELinux drop-in
+  ansible.builtin.template:
+    src: netplan-configure-selinux.conf.j2
+    dest: /etc/systemd/system/netplan-configure.service.d/10-netplan-selinux.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload the systemd manager configuration
+
+- name: Restore SELinux contexts for runtime networking files
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/sh
+      - -c
+      - |
+        for path in /run/netplan /run/NetworkManager; do
+          if [ -d "$path" ]; then
+            /usr/sbin/restorecon -RFv "$path" || exit $?
+          fi
+        done
+  register: network_stack_selinux_restorecon
+  changed_when: network_stack_selinux_restorecon.stdout | length > 0
+  when: not ansible_check_mode
+

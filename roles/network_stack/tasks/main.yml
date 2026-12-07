@@ -28,6 +28,14 @@
 - name: Apply pending Netplan changes before validation
   ansible.builtin.meta: flush_handlers
 
+- name: Configure SELinux for runtime networking files
+  ansible.builtin.import_tasks: selinux.yml
+  tags:
+    - network_stack:selinux
+
+- name: Reload systemd after SELinux drop-in changes
+  ansible.builtin.meta: flush_handlers
+
 - name: Validate the network stack
   ansible.builtin.import_tasks: validation.yml
   tags:
