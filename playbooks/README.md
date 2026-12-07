@@ -34,12 +34,10 @@ Base system and networking.
 | `xray` | Local proxy service used by all installation tasks. |
 | `dnf` | DNF5, repositories, RPM Fusion and automatic updates. |
 | `etckeeper` | Git history for `/etc`. |
-| `network_stack` | Netplan, networkd, resolved, Wi-Fi and kernel tunables. |
+| `network_stack` | Netplan with NetworkManager, VPN plugins, Wi-Fi and kernel tunables. |
 | `opendoas` | Privilege escalation and the `sudo` shim. |
 | `filesystem` | ZRAM and periodic trim. |
 | `hostname` | Hostname and `/etc/hosts`. |
-
-`network_stack:migration` is a one-way migration away from NetworkManager. It restores NetworkManager on failure and stops the play.
 
 ## 02 - Desktop configuration
 

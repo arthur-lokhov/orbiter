@@ -19,22 +19,6 @@
     group: root
     mode: "0700"
 
-- name: Check whether the system networkd renderer file exists
-  ansible.builtin.stat:
-    path: /usr/lib/netplan/00-netplan-default-renderer-networkd.yaml
-    follow: false
-  register: network_stack_networkd_renderer_file
-
-- name: Secure the system networkd renderer file
-  ansible.builtin.file:
-    path: /usr/lib/netplan/00-netplan-default-renderer-networkd.yaml
-    state: file
-    owner: root
-    group: root
-    mode: "0600"
-    follow: false
-  when: network_stack_networkd_renderer_file.stat.exists
-
 - name: Deploy the Netplan configuration
   ansible.builtin.template:
     src: 10-razorwing.yaml.j2
@@ -43,6 +27,7 @@
     group: root
     mode: "0600"
   no_log: "{{ network_stack_wifi_enabled | bool }}"
+  notify: Apply the Netplan configuration
 
 - name: Validate the Netplan configuration
   ansible.builtin.command:

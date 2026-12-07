@@ -140,7 +140,7 @@ The corresponding `defaults/main.yml` value is a list of package sets:
 Never call `ansible.builtin.dnf` directly for ordinary package installation. The only justified exceptions are:
 
 - release packages that must be downloaded to a temporary directory first (`dnf/tasks/rpmfusion.yml`);
-- the one-time FFmpeg swap (`media/tasks/migration.yml`) and NetworkManager removal (`network_stack/tasks/migration.yml`);
+- the one-time FFmpeg swap (`media/tasks/migration.yml`);
 - a repository bootstrap package that must exist before the repository can be enabled (`xlibre/tasks/preflight.yml`);
 - an optional package installed only when it is available (`desktop_theme/tasks/optional_packages.yml`).
 
@@ -149,7 +149,7 @@ Never call `ansible.builtin.dnf` directly for ordinary package installation. The
 Use two forms only:
 
 - Playbook role entries use the bare role name: `xray`, `dnf`, `nvidia`.
-- Imported task files use `<role>:<filename-stem>`: `containers:cleanup`, `nvidia:install`, `nvidia:build`, `network_stack:migration`, `desktop_theme:settings`.
+- Imported task files use `<role>:<filename-stem>`: `containers:cleanup`, `nvidia:install`, `nvidia:build`, `network_stack:netplan`, `desktop_theme:settings`.
 
 `packages.yml` always receives both `<role>:packages` and `<role>:install`. Validation always receives `<role>:validation`. The `always` tag is reserved for the shared preflight and workstation fact imports, plus the read-only `nvidia:detect` import, which must run so that any other NVIDIA tag can rely on `nvidia_gpu_present`.
 
@@ -239,7 +239,7 @@ Strictly avoid deprecated or ambiguous Ansible patterns:
 | `xray` | 01 | Local proxy service. | [roles/xray](roles/xray/README.md) |
 | `dnf` | 01 | DNF5, repositories, RPM Fusion, automatic updates. | [roles/dnf](roles/dnf/README.md) |
 | `etckeeper` | 01 | Git history for `/etc`. | [roles/etckeeper](roles/etckeeper/README.md) |
-| `network_stack` | 01 | Netplan, networkd, resolved, Wi-Fi, sysctls. | [roles/network_stack](roles/network_stack/README.md) |
+| `network_stack` | 01 | Netplan with NetworkManager, VPN plugins, Wi-Fi, sysctls. | [roles/network_stack](roles/network_stack/README.md) |
 | `opendoas` | 01 | OpenDoas and the `sudo` shim. | [roles/opendoas](roles/opendoas/README.md) |
 | `filesystem` | 01 | ZRAM and periodic trim. | [roles/filesystem](roles/filesystem/README.md) |
 | `hostname` | 01 | Hostname and `/etc/hosts`. | [roles/hostname](roles/hostname/README.md) |

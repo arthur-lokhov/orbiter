@@ -5,10 +5,10 @@
     - network_stack:packages
     - network_stack:install
 
-- name: Configure SELinux for Netplan
-  ansible.builtin.import_tasks: selinux.yml
+- name: Configure NetworkManager
+  ansible.builtin.import_tasks: networkmanager.yml
   tags:
-    - network_stack:selinux
+    - network_stack:networkmanager
 
 - name: Initialize the Intel Wi-Fi adapter
   ansible.builtin.import_tasks: wifi.yml
@@ -20,20 +20,13 @@
   tags:
     - network_stack:sysctl
 
-- name: Configure systemd-resolved
-  ansible.builtin.import_tasks: resolved.yml
-  tags:
-    - network_stack:resolved
-
 - name: Configure Netplan
   ansible.builtin.import_tasks: netplan.yml
   tags:
     - network_stack:netplan
 
-- name: Migrate to systemd-networkd
-  ansible.builtin.import_tasks: migration.yml
-  tags:
-    - network_stack:migration
+- name: Apply pending Netplan changes before validation
+  ansible.builtin.meta: flush_handlers
 
 - name: Validate the network stack
   ansible.builtin.import_tasks: validation.yml

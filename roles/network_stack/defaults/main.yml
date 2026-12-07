@@ -2,23 +2,27 @@
 # Network stack packages. Package names follow the distribution and therefore
 # live in defaults.
 network_stack_package_sets:
-  - name: Remove the NetworkManager Netplan backend
-    packages:
-      - netplan-default-backend-NetworkManager
-    state: absent
-
-  - name: Netplan and systemd-networkd
+  - name: Netplan with the NetworkManager renderer
     packages:
       - netplan
-      - netplan-default-backend-networkd
-      - systemd-networkd
-      - systemd-resolved
+      - netplan-default-backend-NetworkManager
+      - NetworkManager
+      - NetworkManager-wifi
+      - NetworkManager-tui
       - wpa_supplicant
+
+  - name: NetworkManager VPN plugins
+    packages:
+      - NetworkManager-openvpn
+      - NetworkManager-l2tp
+      - NetworkManager-libreswan
+      # Fedora has no NetworkManager-wireguard package. WireGuard support is
+      # built into NetworkManager and only needs the userspace tools.
+      - wireguard-tools
 
   - name: Intel Wi-Fi firmware
     packages:
       - iwlwifi-mvm-firmware
-      - policycoreutils-python-utils
     when: "{{ network_stack_wifi_enabled | bool }}"
 
 # Kernel networking tunables. Adjust only when kernel or upstream defaults

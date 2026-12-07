@@ -1,4 +1,6 @@
 ---
-- name: Reload systemd
-  ansible.builtin.systemd_service:
-    daemon_reload: true
+- name: Apply the Netplan configuration
+  ansible.builtin.command:
+    argv:
+      - netplan
+      - apply

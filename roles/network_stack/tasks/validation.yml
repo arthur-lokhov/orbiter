@@ -7,12 +7,22 @@
         + (
             query('ansible.builtin.vars', ansible_role_name ~ '_package_sets') | first
             | selectattr('state', 'undefined')
+            | rejectattr('when', 'defined')
             | map(attribute='packages')
             | flatten
             | list
           )
       }}
   changed_when: false
+
+- name: Verify Intel Wi-Fi firmware is installed
+  ansible.builtin.command:
+    argv:
+      - rpm
+      - -q
+      - iwlwifi-mvm-firmware
+  changed_when: false
+  when: network_stack_wifi_enabled | bool
 
 - name: Validate the Netplan configuration
   ansible.builtin.command:
@@ -21,20 +31,36 @@
       - generate
   changed_when: false
 
-- name: Verify systemd-networkd is active
+- name: Read the configured Netplan renderer
   ansible.builtin.command:
     argv:
-      - systemctl
-      - is-active
-      - systemd-networkd.service
+      - netplan
+      - get
+      - network.renderer
+  register: network_stack_netplan_renderer
   changed_when: false
 
-- name: Verify systemd-resolved is active
+- name: Verify Netplan uses the NetworkManager renderer
+  ansible.builtin.assert:
+    that:
+      - network_stack_netplan_renderer.stdout | trim | lower == 'networkmanager'
+    fail_msg: >-
+      Netplan is not configured to use the NetworkManager renderer.
+
+- name: Verify NetworkManager is active
   ansible.builtin.command:
     argv:
       - systemctl
       - is-active
-      - systemd-resolved.service
+      - NetworkManager.service
+  changed_when: false
+
+- name: Verify the Netplan configuration service is enabled
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-enabled
+      - netplan-configure.service
   changed_when: false
 
 - name: Verify the primary wired interface has an IPv4 address
@@ -51,7 +77,9 @@
       - global
   register: network_stack_interface_address
   changed_when: false
-  failed_when: network_stack_interface_address.stdout | length == 0
+  retries: 15
+  delay: 1
+  until: network_stack_interface_address.stdout | length > 0
 
 - name: Verify the default IPv4 route
   ansible.builtin.command:
@@ -63,14 +91,57 @@
       - default
   register: network_stack_default_route
   changed_when: false
-  failed_when: network_stack_default_route.stdout | length == 0
+  retries: 15
+  delay: 1
+  until: network_stack_default_route.stdout | length > 0
 
-- name: Verify DNS resolver configuration
+- name: Read the NetworkManager state of the primary wired interface
   ansible.builtin.command:
     argv:
-      - resolvectl
-      - status
+      - nmcli
+      - -t
+      - -f
+      - GENERAL.STATE
+      - device
+      - show
+      - "{{ network_stack_interface }}"
+  register: network_stack_interface_state
   changed_when: false
+  retries: 15
+  delay: 1
+  until: network_stack_interface_state.stdout is search(':100')
+
+- name: Verify the primary wired interface is connected
+  ansible.builtin.assert:
+    that:
+      - network_stack_interface_state.stdout is search(':100')
+    fail_msg: >-
+      NetworkManager reports that {{ network_stack_interface }} is not
+      activated (state 100).
+
+- name: Read the DNS servers of the primary wired interface
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - -t
+      - -f
+      - IP4.DNS,IP6.DNS
+      - device
+      - show
+      - "{{ network_stack_interface }}"
+  register: network_stack_dns_servers
+  changed_when: false
+  retries: 15
+  delay: 1
+  until: network_stack_dns_servers.stdout | length > 0
+
+- name: Verify DNS servers are configured
+  ansible.builtin.assert:
+    that:
+      - network_stack_dns_servers.stdout | length > 0
+    fail_msg: >-
+      NetworkManager did not configure any DNS servers on
+      {{ network_stack_interface }}.
 
 - name: Read available TCP congestion control algorithms
   ansible.builtin.command:
