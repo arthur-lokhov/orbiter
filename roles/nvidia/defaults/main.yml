@@ -15,7 +15,7 @@ nvidia_package_sets:
       - nvidia-driver-cuda-libs
       - nvidia-settings
 
-nvidia_repository_distribution: "fedora44"
+nvidia_repository_distribution: "fedora45"
 nvidia_repository_arch: "x86_64"
 nvidia_allow_unsupported_fedora: false
 
