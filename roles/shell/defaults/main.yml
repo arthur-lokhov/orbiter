@@ -35,3 +35,9 @@ shell_zsh_plugins:
 shell_mise_install_url: "https://mise.run"
 shell_mise_installer_path: "/tmp/orbiter-mise-install.sh"
 shell_mise_binary: "{{ workstation_home }}/.local/bin/mise"
+
+# mise downloads every tool from GitHub releases. Upstream 5xx responses are
+# transient, so a failed install is retried; already installed tools are
+# skipped on the next attempt.
+shell_mise_install_retries: 5
+shell_mise_install_delay: 20

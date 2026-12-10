@@ -45,4 +45,8 @@
     chdir: "{{ workstation_home }}"
   become_user: "{{ workstation_user }}"
   environment: "{{ proxy_env | combine({'HOME': workstation_home}) }}"
+  register: shell_mise_install
+  until: shell_mise_install.rc == 0
+  retries: "{{ shell_mise_install_retries }}"
+  delay: "{{ shell_mise_install_delay }}"
   changed_when: false

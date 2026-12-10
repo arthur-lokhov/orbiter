@@ -30,6 +30,8 @@ sequences that are not Jinja-safe.
 - `shell_mise_install_url` - upstream mise installer.
 - `shell_mise_installer_path` - `/tmp` download path, always removed.
 - `shell_mise_binary` - mise executable inside the workstation account.
+- `shell_mise_install_retries` - attempts for `mise install` on transient upstream errors.
+- `shell_mise_install_delay` - seconds between those attempts.
 
 ## Files
 
@@ -76,6 +78,10 @@ with the upstream installer into `~/.local/bin/mise` and then runs
 `mise install` for the global configuration. The binary is installed once;
 upgrade it with `mise self-update`. Re-running `--tags shell:mise` installs tools
 that were added to the configuration but does not replace the binary.
+
+Every tool is downloaded from GitHub releases, so `mise install` is retried
+(`shell_mise_install_retries`) when upstream returns a transient error such as
+`504 Gateway Timeout`. Already installed tools are skipped between attempts.
 
 ## Operations
 

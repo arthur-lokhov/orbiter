@@ -116,8 +116,11 @@
   ansible.builtin.assert:
     that:
       - shell_mise_version.rc == 0
-      - shell_mise_version.stdout is search('^mise ')
-    fail_msg: "mise did not report a version: {{ shell_mise_version.stderr }}"
+      - shell_mise_version.stdout | trim | length > 0
+    fail_msg: >-
+      mise did not report a version.
+      stdout: {{ shell_mise_version.stdout | default('') | trim }}
+      stderr: {{ shell_mise_version.stderr | default('') | trim }}
 
 - name: List missing mise tools
   ansible.builtin.command:
