@@ -44,7 +44,7 @@
     owner: "{{ workstation_user }}"
     group: "{{ workstation_group }}"
     mode: "0600"
-    diff: false
+  diff: false
   no_log: true
   loop: "{{ remote_access_ssh_private_keys }}"
   loop_control:
