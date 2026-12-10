@@ -1,0 +1,104 @@
+---
+- name: Configure the Zsh bootstrap
+  ansible.builtin.copy:
+    src: zsh/zshenv
+    dest: "{{ workstation_home }}/.zshenv"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Configure the interactive Zsh entry point
+  ansible.builtin.copy:
+    src: zsh/zshrc
+    dest: "{{ workstation_home }}/.config/zsh/.zshrc"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Configure the shared Zsh environment
+  ansible.builtin.copy:
+    src: zsh/env.zsh
+    dest: "{{ workstation_home }}/.config/zsh/env.zsh"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Configure Zsh aliases
+  ansible.builtin.copy:
+    src: zsh/aliases.zsh
+    dest: "{{ workstation_home }}/.config/zsh/aliases.zsh"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Configure Zsh plugins
+  ansible.builtin.copy:
+    src: zsh/plugins.zsh
+    dest: "{{ workstation_home }}/.config/zsh/plugins.zsh"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Configure tool integrations
+  ansible.builtin.copy:
+    src: zsh/init-tools.zsh
+    dest: "{{ workstation_home }}/.config/zsh/init-tools.zsh"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Configure Zsh completions
+  ansible.builtin.copy:
+    src: zsh/completions.zsh
+    dest: "{{ workstation_home }}/.config/zsh/completions.zsh"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Configure the FZF integration
+  ansible.builtin.copy:
+    src: zsh/fzf.zsh
+    dest: "{{ workstation_home }}/.config/zsh/fzf.zsh"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Configure the shell prompt
+  ansible.builtin.copy:
+    src: zsh/prompt.zsh
+    dest: "{{ workstation_home }}/.config/zsh/prompt.zsh"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Configure SSH agent startup
+  ansible.builtin.copy:
+    src: zsh/ssh-agent.zsh
+    dest: "{{ workstation_home }}/.config/zsh/ssh-agent.zsh"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Configure the shared FZF theme
+  ansible.builtin.copy:
+    src: fzf/theme.sh
+    dest: "{{ workstation_home }}/.config/fzf/theme.sh"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0755"
+
+- name: Configure the global mise toolchain
+  ansible.builtin.copy:
+    src: mise/config.toml
+    dest: "{{ workstation_home }}/.config/mise/config.toml"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
+- name: Suppress the login message
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ workstation_home }}/.hushlogin"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"

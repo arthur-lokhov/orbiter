@@ -1,0 +1,37 @@
+---
+# Terminal shell packages, Zsh plugins and the mise bootstrap source. Package
+# names and upstream locations track Fedora and the upstream projects.
+shell_package_sets:
+  - name: Zsh and shell utilities
+    packages:
+      - zsh
+      - git
+      - curl
+      - tar
+      - fzf
+      - bat
+      - eza
+      - zoxide
+      - fd-find
+      - ripgrep
+
+# Login shell used by the workstation account.
+shell_zsh_binary: "/usr/bin/zsh"
+
+# Zsh plugins cloned from GitHub into the XDG data directory. The role owns
+# installation and updates; plugins.zsh only loads what is present.
+shell_zsh_plugin_dir: "{{ workstation_home }}/.local/share/zsh/plugins"
+shell_zsh_plugins:
+  - zsh-users/zsh-autosuggestions
+  - zsh-users/zsh-history-substring-search
+  - jeffreytse/zsh-vi-mode
+  - zsh-users/zsh-completions
+  - Aloxaf/fzf-tab
+  - zdharma-continuum/fast-syntax-highlighting
+
+# mise is not packaged in Fedora. Install the official release binary into the
+# workstation account with the upstream installer and manage tools through the
+# deployed global configuration.
+shell_mise_install_url: "https://mise.run"
+shell_mise_installer_path: "/tmp/orbiter-mise-install.sh"
+shell_mise_binary: "{{ workstation_home }}/.local/bin/mise"

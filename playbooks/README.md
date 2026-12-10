@@ -38,6 +38,7 @@ Base system and networking.
 | `opendoas` | Privilege escalation and the `sudo` shim. |
 | `filesystem` | ZRAM and periodic trim. |
 | `hostname` | Hostname and `/etc/hosts`. |
+| `shell` | Zsh, plugins, prompt, aliases and the mise toolchain. |
 
 ## 02 - Desktop configuration
 

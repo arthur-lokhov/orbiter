@@ -1,0 +1,9 @@
+---
+- name: Install Zsh plugins
+  ansible.builtin.git:
+    repo: "https://github.com/{{ item }}.git"
+    dest: "{{ shell_zsh_plugin_dir }}/{{ item | basename }}"
+    depth: 1
+  become_user: "{{ workstation_user }}"
+  loop: "{{ shell_zsh_plugins }}"
+  environment: "{{ proxy_env }}"

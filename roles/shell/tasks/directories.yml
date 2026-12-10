@@ -1,0 +1,16 @@
+---
+- name: Create shell configuration directories
+  ansible.builtin.file:
+    path: "{{ workstation_home }}/{{ item }}"
+    state: directory
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0755"
+  loop:
+    - .config/zsh
+    - .config/mise
+    - .config/fzf
+    - .local/bin
+    - .local/share/zsh/plugins
+    - .local/share/zsh/site-functions
+    - .local/state/zsh

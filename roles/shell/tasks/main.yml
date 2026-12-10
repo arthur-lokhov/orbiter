@@ -1,0 +1,36 @@
+---
+- name: Install shell packages
+  ansible.builtin.import_tasks: packages.yml
+  tags:
+    - shell:packages
+    - shell:install
+
+- name: Create shell configuration directories
+  ansible.builtin.import_tasks: directories.yml
+  tags:
+    - shell:directories
+
+- name: Configure the login shell
+  ansible.builtin.import_tasks: login.yml
+  tags:
+    - shell:login
+
+- name: Configure the shell
+  ansible.builtin.import_tasks: configure.yml
+  tags:
+    - shell:configure
+
+- name: Install Zsh plugins
+  ansible.builtin.import_tasks: plugins.yml
+  tags:
+    - shell:plugins
+
+- name: Initialize mise
+  ansible.builtin.import_tasks: mise.yml
+  tags:
+    - shell:mise
+
+- name: Validate the shell
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - shell:validation

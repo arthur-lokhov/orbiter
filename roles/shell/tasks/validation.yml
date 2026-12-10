@@ -1,0 +1,167 @@
+---
+- name: Verify installed shell packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            query('ansible.builtin.vars', ansible_role_name ~ '_package_sets') | first
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
+
+- name: Check the shell configuration files
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  register: shell_configuration_files
+  loop:
+    - "{{ workstation_home }}/.zshenv"
+    - "{{ workstation_home }}/.hushlogin"
+    - "{{ workstation_home }}/.config/zsh/.zshrc"
+    - "{{ workstation_home }}/.config/zsh/env.zsh"
+    - "{{ workstation_home }}/.config/zsh/aliases.zsh"
+    - "{{ workstation_home }}/.config/zsh/plugins.zsh"
+    - "{{ workstation_home }}/.config/zsh/init-tools.zsh"
+    - "{{ workstation_home }}/.config/zsh/completions.zsh"
+    - "{{ workstation_home }}/.config/zsh/fzf.zsh"
+    - "{{ workstation_home }}/.config/zsh/prompt.zsh"
+    - "{{ workstation_home }}/.config/zsh/ssh-agent.zsh"
+    - "{{ workstation_home }}/.config/fzf/theme.sh"
+    - "{{ workstation_home }}/.config/mise/config.toml"
+
+- name: Assert the shell configuration files exist
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+    fail_msg: "Missing shell configuration file: {{ item.item }}"
+  loop: "{{ shell_configuration_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Check the Zsh configuration syntax
+  ansible.builtin.command:
+    argv:
+      - "{{ shell_zsh_binary }}"
+      - -n
+      - "{{ item }}"
+  loop:
+    - "{{ workstation_home }}/.zshenv"
+    - "{{ workstation_home }}/.config/zsh/.zshrc"
+    - "{{ workstation_home }}/.config/zsh/env.zsh"
+    - "{{ workstation_home }}/.config/zsh/aliases.zsh"
+    - "{{ workstation_home }}/.config/zsh/plugins.zsh"
+    - "{{ workstation_home }}/.config/zsh/init-tools.zsh"
+    - "{{ workstation_home }}/.config/zsh/completions.zsh"
+    - "{{ workstation_home }}/.config/zsh/fzf.zsh"
+    - "{{ workstation_home }}/.config/zsh/prompt.zsh"
+    - "{{ workstation_home }}/.config/zsh/ssh-agent.zsh"
+  changed_when: false
+
+- name: Check the shared FZF theme
+  ansible.builtin.stat:
+    path: "{{ workstation_home }}/.config/fzf/theme.sh"
+  register: shell_fzf_theme
+
+- name: Assert the FZF theme is executable
+  ansible.builtin.assert:
+    that:
+      - shell_fzf_theme.stat.exists
+      - shell_fzf_theme.stat.executable
+    fail_msg: The shared FZF theme is missing or not executable.
+
+- name: Check the installed Zsh plugin repositories
+  ansible.builtin.stat:
+    path: "{{ shell_zsh_plugin_dir }}/{{ item | basename }}/.git"
+  register: shell_zsh_plugin_repositories
+  loop: "{{ shell_zsh_plugins }}"
+
+- name: Assert the Zsh plugins are installed
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isdir
+    fail_msg: "Missing Zsh plugin repository: {{ item.item }}"
+  loop: "{{ shell_zsh_plugin_repositories.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Check the mise binary
+  ansible.builtin.stat:
+    path: "{{ shell_mise_binary }}"
+  register: shell_mise_binary_validation
+
+- name: Assert mise is installed
+  ansible.builtin.assert:
+    that:
+      - shell_mise_binary_validation.stat.exists
+      - shell_mise_binary_validation.stat.executable
+    fail_msg: The mise binary is missing or not executable.
+
+- name: Read the mise version
+  ansible.builtin.command:
+    argv:
+      - "{{ shell_mise_binary }}"
+      - --version
+  become_user: "{{ workstation_user }}"
+  environment: "{{ proxy_env | combine({'HOME': workstation_home}) }}"
+  register: shell_mise_version
+  changed_when: false
+
+- name: Verify mise runs for the workstation account
+  ansible.builtin.assert:
+    that:
+      - shell_mise_version.rc == 0
+      - shell_mise_version.stdout is search('^mise ')
+    fail_msg: "mise did not report a version: {{ shell_mise_version.stderr }}"
+
+- name: List missing mise tools
+  ansible.builtin.command:
+    argv:
+      - "{{ shell_mise_binary }}"
+      - ls
+      - --missing
+      - --json
+    chdir: "{{ workstation_home }}"
+  become_user: "{{ workstation_user }}"
+  environment: "{{ proxy_env | combine({'HOME': workstation_home}) }}"
+  register: shell_mise_missing_tools
+  changed_when: false
+  failed_when: false
+
+- name: Assert every declared mise tool is installed
+  ansible.builtin.assert:
+    that:
+      - shell_mise_missing_tools.rc == 0
+      - (shell_mise_missing_tools.stdout | trim) in ['', '{}', '[]']
+    fail_msg: >-
+      Missing mise tools:
+      {{ shell_mise_missing_tools.stdout | trim }}
+      {{ shell_mise_missing_tools.stderr | trim }}
+
+- name: Resolve the workstation login shell
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: Verify the login shell is zsh
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['getent_passwd'][workstation_user][5] == shell_zsh_binary
+    fail_msg: >-
+      The login shell for {{ workstation_user }} is
+      {{ ansible_facts['getent_passwd'][workstation_user][5] }}, not
+      {{ shell_zsh_binary }}.
+
+- name: Verify zsh is registered in /etc/shells
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -qxF
+      - "{{ shell_zsh_binary }}"
+      - /etc/shells
+  changed_when: false

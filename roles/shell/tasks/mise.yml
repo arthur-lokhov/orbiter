@@ -1,0 +1,48 @@
+---
+- name: Check whether mise is installed
+  ansible.builtin.stat:
+    path: "{{ shell_mise_binary }}"
+  register: shell_mise_binary_status
+
+- name: Install mise from the upstream release installer
+  block:
+    - name: Download the mise installer
+      when: not shell_mise_binary_status.stat.exists
+      ansible.builtin.get_url:
+        url: "{{ shell_mise_install_url }}"
+        dest: "{{ shell_mise_installer_path }}"
+        mode: "0755"
+        force: true
+      environment: "{{ proxy_env }}"
+
+    - name: Run the mise installer
+      when: not shell_mise_binary_status.stat.exists
+      ansible.builtin.command:
+        argv:
+          - sh
+          - "{{ shell_mise_installer_path }}"
+        creates: "{{ shell_mise_binary }}"
+      become_user: "{{ workstation_user }}"
+      environment: >-
+        {{
+          proxy_env | combine({
+            'HOME': workstation_home,
+            'MISE_INSTALL_PATH': shell_mise_binary,
+            'MISE_INSTALL_HELP': '0'
+          })
+        }}
+  always:
+    - name: Remove the temporary mise installer
+      ansible.builtin.file:
+        path: "{{ shell_mise_installer_path }}"
+        state: absent
+
+- name: Install the mise-managed tools
+  ansible.builtin.command:
+    argv:
+      - "{{ shell_mise_binary }}"
+      - install
+    chdir: "{{ workstation_home }}"
+  become_user: "{{ workstation_user }}"
+  environment: "{{ proxy_env | combine({'HOME': workstation_home}) }}"
+  changed_when: false

@@ -1,0 +1,12 @@
+---
+- name: Register the zsh login shell
+  ansible.builtin.lineinfile:
+    path: /etc/shells
+    line: "{{ shell_zsh_binary }}"
+    state: present
+    create: false
+
+- name: Set the workstation login shell
+  ansible.builtin.user:
+    name: "{{ workstation_user }}"
+    shell: "{{ shell_zsh_binary }}"

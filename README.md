@@ -243,6 +243,7 @@ Strictly avoid deprecated or ambiguous Ansible patterns:
 | `opendoas` | 01 | OpenDoas and the `sudo` shim. | [roles/opendoas](roles/opendoas/README.md) |
 | `filesystem` | 01 | ZRAM and periodic trim. | [roles/filesystem](roles/filesystem/README.md) |
 | `hostname` | 01 | Hostname and `/etc/hosts`. | [roles/hostname](roles/hostname/README.md) |
+| `shell` | 01 | Zsh, plugins, prompt, aliases and mise. | [roles/shell](roles/shell/README.md) |
 | `xorg` | 02 | Xorg X11 server. | [roles/xorg](roles/xorg/README.md) |
 | `display_manager` | 02 | Ly display manager. | [roles/display_manager](roles/display_manager/README.md) |
 | `nvidia` | 02 | NVIDIA driver and DKMS module. | [roles/nvidia](roles/nvidia/README.md) |
