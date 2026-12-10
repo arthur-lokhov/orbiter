@@ -14,6 +14,10 @@
         mode: "0755"
         force: true
       environment: "{{ proxy_env }}"
+      register: shell_mise_installer
+      until: shell_mise_installer is not failed
+      retries: "{{ shell_mise_install_retries }}"
+      delay: "{{ shell_mise_install_delay }}"
 
     - name: Run the mise installer
       when: not shell_mise_binary_status.stat.exists

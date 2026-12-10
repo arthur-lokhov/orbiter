@@ -7,3 +7,7 @@
   become_user: "{{ workstation_user }}"
   loop: "{{ shell_zsh_plugins }}"
   environment: "{{ proxy_env }}"
+  register: shell_zsh_plugin
+  until: shell_zsh_plugin is not failed
+  retries: "{{ shell_zsh_plugin_retries }}"
+  delay: "{{ shell_zsh_plugin_delay }}"

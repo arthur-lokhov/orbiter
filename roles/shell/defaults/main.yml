@@ -29,6 +29,11 @@ shell_zsh_plugins:
   - Aloxaf/fzf-tab
   - zdharma-continuum/fast-syntax-highlighting
 
+# Plugins are cloned from GitHub, so a reset or timed-out connection is
+# retried; an existing checkout only fetches again on the next attempt.
+shell_zsh_plugin_retries: 5
+shell_zsh_plugin_delay: 10
+
 # mise is not packaged in Fedora. Install the official release binary into the
 # workstation account with the upstream installer and manage tools through the
 # deployed global configuration.

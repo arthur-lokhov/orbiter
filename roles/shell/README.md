@@ -28,6 +28,8 @@ copied verbatim from `files/`.
 - `shell_zsh_binary` - login shell registered in `/etc/shells`.
 - `shell_zsh_plugin_dir` - XDG data directory for the cloned plugins.
 - `shell_zsh_plugins` - GitHub repositories of the Zsh plugins.
+- `shell_zsh_plugin_retries` - attempts when a plugin clone is reset by the network.
+- `shell_zsh_plugin_delay` - seconds between those attempts.
 - `shell_mise_install_url` - upstream mise installer.
 - `shell_mise_installer_path` - `/tmp` download path, always removed.
 - `shell_mise_binary` - mise executable inside the workstation account.
@@ -104,7 +106,7 @@ with the upstream installer into `~/.local/bin/mise` and then runs
 upgrade it with `mise self-update`. Re-running `--tags shell:mise` installs tools
 that were added to the configuration but does not replace the binary.
 
-Every tool is downloaded from GitHub releases, so `mise install` is retried
+Both the installer download and `mise install` are retried
 (`shell_mise_install_retries`) when upstream returns a transient error such as
 `504 Gateway Timeout`. Already installed tools are skipped between attempts.
 
