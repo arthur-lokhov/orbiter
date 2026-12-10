@@ -74,6 +74,36 @@
       - shell_fzf_theme.stat.executable
     fail_msg: The shared FZF theme is missing or not executable.
 
+- name: Read the rendered shell configuration
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  register: shell_rendered_configuration
+  loop:
+    - "{{ workstation_home }}/.config/zsh/prompt.zsh"
+    - "{{ workstation_home }}/.config/zsh/completions.zsh"
+    - "{{ workstation_home }}/.config/fzf/theme.sh"
+  loop_control:
+    label: "{{ item | basename }}"
+
+- name: Assert every template was rendered
+  ansible.builtin.assert:
+    that:
+      - ('{' ~ '{') not in (item.content | b64decode)
+      - ('{' ~ '%') not in (item.content | b64decode)
+    fail_msg: "Unrendered template marker in {{ item.item | basename }}"
+  loop: "{{ shell_rendered_configuration.results }}"
+  loop_control:
+    label: "{{ item.item | basename }}"
+
+- name: Assert the shell colours come from the shared palette
+  ansible.builtin.assert:
+    that:
+      - palette.accent in (shell_rendered_configuration.results[0].content | b64decode)
+      - palette.accent in (shell_rendered_configuration.results[2].content | b64decode)
+    fail_msg: >-
+      The prompt and the FZF theme do not use the palette from
+      inventory/group_vars/all/palette.yml.
+
 - name: Check the installed Zsh plugin repositories
   ansible.builtin.stat:
     path: "{{ shell_zsh_plugin_dir }}/{{ item | basename }}/.git"

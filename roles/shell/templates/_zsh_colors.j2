@@ -1,0 +1,7 @@
+{# Helpers that emit Zsh prompt colour escapes.
+
+   Writing a percent-F escape with a hex colour directly in a template opens a
+   Jinja comment, so the braces are emitted by expressions instead. #}
+{% macro fg(color) -%}
+%F{{ '{' }}{{ color }}{{ '}' }}
+{%- endmacro %}

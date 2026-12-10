@@ -3,9 +3,10 @@
 Configures the Fedora login shell: Zsh, its plugins, prompt, aliases and the
 mise toolchain.
 
-The role deploys the personal Zsh configuration from `files/`. It is deployed
-verbatim because the prompt and completion formats contain `%F{#rrggbb}` color
-sequences that are not Jinja-safe.
+The role deploys the personal Zsh configuration from `files/` and `templates/`.
+Every file that carries colour is rendered from `templates/` with the shared
+palette in `inventory/group_vars/all/palette.yml`; the remaining modules are
+copied verbatim from `files/`.
 
 ## Tasks
 
@@ -14,7 +15,7 @@ sequences that are not Jinja-safe.
 | `packages.yml` | `shell:packages`, `shell:install` | Installs Zsh, Git and the CLI utilities used by the configuration. |
 | `directories.yml` | `shell:directories` | Creates the XDG configuration and data directories. |
 | `login.yml` | `shell:login` | Registers `/usr/bin/zsh` in `/etc/shells` and sets the workstation login shell. |
-| `configure.yml` | `shell:configure` | Deploys `~/.zshenv`, the Zsh modules, the FZF theme, the mise configuration and `~/.hushlogin`. |
+| `configure.yml` | `shell:configure` | Deploys `~/.zshenv`, the Zsh modules, the palette-driven prompt, completions and FZF theme, the mise configuration and `~/.hushlogin`. |
 | `plugins.yml` | `shell:plugins` | Clones and updates the Zsh plugins into `~/.local/share/zsh/plugins`. |
 | `mise.yml` | `shell:mise` | Installs the mise release binary and every tool declared in the global configuration. |
 | `validation.yml` | `shell:validation` | Verifies packages, configuration files, Zsh syntax, plugins, mise tools and the login shell. |
@@ -33,7 +34,9 @@ sequences that are not Jinja-safe.
 - `shell_mise_install_retries` - attempts for `mise install` on transient upstream errors.
 - `shell_mise_install_delay` - seconds between those attempts.
 
-## Files
+## Files and templates
+
+Copied verbatim:
 
 - `files/zsh/zshenv` - XDG paths and `ZDOTDIR`.
 - `files/zsh/zshrc` - interactive entry point and history settings.
@@ -41,12 +44,34 @@ sequences that are not Jinja-safe.
 - `files/zsh/aliases.zsh` - interactive aliases and helpers.
 - `files/zsh/plugins.zsh` - plugin loading.
 - `files/zsh/init-tools.zsh` - mise and zoxide activation.
-- `files/zsh/completions.zsh` - completion paths and styles.
 - `files/zsh/fzf.zsh` - FZF, `fzf-tab` and syntax highlighting.
-- `files/zsh/prompt.zsh` - two-line DevOps prompt.
 - `files/zsh/ssh-agent.zsh` - SSH agent discovery and private-socket fallback.
-- `files/fzf/theme.sh` - shared GitHub Dark Default colors for FZF.
 - `files/mise/config.toml` - global runtimes and CLI tools managed by mise.
+
+Rendered with `palette`:
+
+- `templates/zsh/prompt.zsh.j2` - two-line DevOps prompt.
+- `templates/zsh/completions.zsh.j2` - completion paths, styles and colours.
+- `templates/fzf/theme.sh.j2` - shared FZF colours.
+
+## Colours
+
+The prompt, the completion messages and the FZF theme take every colour from
+`inventory/group_vars/all/palette.yml`, so the shell matches kitty, i3, rofi and
+the rest of the desktop. No hex value is written in the role itself.
+
+A literal `%F{#rrggbb}` in a template would open a Jinja comment (`{#`), so the
+braces are emitted by the `fg()` macro in `templates/_zsh_colors.j2`:
+
+```jinja
+{{ fg(palette.accent) }}    ->    %F{#58a6ff}
+```
+
+Colours that the palette defines once are reused through their semantic key
+(`accent`, `warning`, `danger`, `success`, `muted`, `foreground`); bright and
+dim variants come from `palette.terminal`. Validation fails when a deployed
+file still contains template markers or when the palette accent is missing
+from the rendered prompt and theme.
 
 ## Fedora differences
 
@@ -58,8 +83,8 @@ The configuration comes from the macOS dotfiles and is adapted for Fedora:
   `free`.
 - The SSH agent reuses `SSH_AUTH_SOCK` from the desktop keyring or a systemd
   socket and falls back to a private socket only when nothing is exported.
-- The prompt and completion colors are deployed verbatim, not rendered through
-  Jinja.
+- The prompt and completion colours come from the shared palette instead of the
+  GitHub Dark hex values baked into the macOS dotfiles.
 
 ## Aliases
 

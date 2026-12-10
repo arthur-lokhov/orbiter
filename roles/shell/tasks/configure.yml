@@ -48,8 +48,8 @@
     mode: "0644"
 
 - name: Configure Zsh completions
-  ansible.builtin.copy:
-    src: zsh/completions.zsh
+  ansible.builtin.template:
+    src: zsh/completions.zsh.j2
     dest: "{{ workstation_home }}/.config/zsh/completions.zsh"
     owner: "{{ workstation_user }}"
     group: "{{ workstation_group }}"
@@ -64,8 +64,8 @@
     mode: "0644"
 
 - name: Configure the shell prompt
-  ansible.builtin.copy:
-    src: zsh/prompt.zsh
+  ansible.builtin.template:
+    src: zsh/prompt.zsh.j2
     dest: "{{ workstation_home }}/.config/zsh/prompt.zsh"
     owner: "{{ workstation_user }}"
     group: "{{ workstation_group }}"
@@ -80,8 +80,8 @@
     mode: "0644"
 
 - name: Configure the shared FZF theme
-  ansible.builtin.copy:
-    src: fzf/theme.sh
+  ansible.builtin.template:
+    src: fzf/theme.sh.j2
     dest: "{{ workstation_home }}/.config/fzf/theme.sh"
     owner: "{{ workstation_user }}"
     group: "{{ workstation_group }}"

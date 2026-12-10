@@ -7,7 +7,7 @@
 # FZF CONFIG - ~/.config/zsh/fzf.zsh
 #
 # Configures FZF, its Zsh integration and fzf-tab completion.
-# Uses the workstation GitHub Dark Default color palette.
+# Colours come from the shared theme rendered from inventory/group_vars/all/palette.yml.
 # ==============================================================================
 
 # --- FZF Appearance -----------------------------------------------------------
