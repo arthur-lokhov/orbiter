@@ -44,6 +44,7 @@ rust = "latest"
 "npm:yaml-language-server" = "latest"
 "npm:@earendil-works/pi-coding-agent" = "latest"
 "npm:bash-language-server" = "latest"
+"npm:@opencode/cli" = { version = "latest", allow_builds = ["@opencode/cli"] }
 
 # --- pipx ---------------------------------------------------------------------
 # Isolated Python CLI applications.
