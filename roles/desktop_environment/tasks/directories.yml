@@ -14,6 +14,7 @@
     - rofi
     - dunst
     - kitty
+    - flameshot
 
 - name: Create the local executable directory
   ansible.builtin.file:

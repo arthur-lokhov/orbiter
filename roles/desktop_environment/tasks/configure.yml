@@ -63,6 +63,16 @@
     group: "{{ workstation_group }}"
     mode: "0644"
 
+- name: Configure Flameshot
+  ansible.builtin.ini_file:
+    path: "{{ workstation_home }}/.config/flameshot/flameshot.ini"
+    section: General
+    option: useX11LegacyScreenshot
+    value: "true"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+
 - name: Configure the tmux terminal launcher
   ansible.builtin.template:
     src: bin/terminal.j2

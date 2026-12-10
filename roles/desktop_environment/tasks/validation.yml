@@ -27,7 +27,9 @@
     - .config/rofi/theme.rasi
     - .config/dunst/dunstrc
     - .config/kitty/kitty.conf
+    - .config/flameshot/flameshot.ini
     - .config/systemd/user/i3-session.target
+    - .config/systemd/user/flameshot.service
     - wallpaper.jpg
     - .local/bin/terminal
     - .local/share/applications/kitty.desktop

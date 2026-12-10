@@ -19,6 +19,7 @@
     - picom
     - dunst
     - xfce-polkit
+    - flameshot
 
 - name: Reload the workstation user systemd manager
   ansible.builtin.command:

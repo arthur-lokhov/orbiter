@@ -36,8 +36,9 @@ F12
     dunstctl set-paused true
 
 # Screenshots
-Print
+# Thunderobot K68 Stealth has no Print key, so Alt+S is used instead.
+alt + s
     flameshot gui
 
-super + Print
-    flameshot screen
+alt + shift + s
+    flameshot screen --number 0 --path {{ workstation_home }}/Pictures

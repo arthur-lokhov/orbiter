@@ -56,6 +56,14 @@ The system-provided `/etc/xdg/autostart/nm-applet.desktop` is disabled for the w
 
 Other XDG autostart applications continue to be started by `dex-autostart`.
 
+## Screenshots
+
+Flameshot runs as `flameshot.service` in `i3-session.target`. i3 has no working
+XDG desktop portal backend, so the role sets `useX11LegacyScreenshot=true` in
+`~/.config/flameshot/flameshot.ini` to make Flameshot use Qt's native X11
+capture instead of the portal. `Alt+S` opens the capture UI and `Alt+Shift+S`
+captures the current monitor to `~/Pictures`.
+
 ## Operations
 
 The font archive is downloaded to `/tmp` and removed in an `always` block. `Refresh the font cache` is the role handler.
