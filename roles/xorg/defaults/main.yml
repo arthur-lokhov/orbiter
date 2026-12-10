@@ -1,0 +1,27 @@
+---
+# Xorg package names track the Fedora release and therefore live in defaults.
+xorg_package_sets:
+  - name: Xorg X11 server
+    packages:
+      - xorg-x11-server-Xorg
+      - xorg-x11-server-common
+      - xorg-x11-drv-libinput
+    allowerasing: true
+
+  - name: X11 utilities
+    packages:
+      - xorg-x11-xinit
+      - xorg-x11-xauth
+      - xclip
+      - xrandr
+      - xinput
+      - xset
+      - setxkbmap
+      - xmodmap
+      - xkbcomp
+      - xprop
+      - xdpyinfo
+      - xev
+      - xkill
+      - xhost
+      - xrdb

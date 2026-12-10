@@ -45,7 +45,7 @@ X11, NVIDIA and the desktop.
 
 | Role | Purpose |
 | --- | --- |
-| `xlibre` | XLibre X11 server and `~/.xinitrc`. |
+| `xorg` | Xorg X11 server and `~/.xinitrc`. |
 | `display_manager` | Ly on the configured virtual terminal. |
 | `nvidia` | NVIDIA driver, DKMS module and module options. |
 | `desktop_environment` | i3, fonts, user configuration and session units. |

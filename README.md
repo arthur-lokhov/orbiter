@@ -142,7 +142,6 @@ Never call `ansible.builtin.dnf` directly for ordinary package installation. The
 
 - release packages that must be downloaded to a temporary directory first (`dnf/tasks/rpmfusion.yml`);
 - the one-time FFmpeg swap (`media/tasks/migration.yml`);
-- a repository bootstrap package that must exist before the repository can be enabled (`xlibre/tasks/preflight.yml`);
 - an optional package installed only when it is available (`desktop_theme/tasks/optional_packages.yml`).
 
 ## Tags
@@ -244,7 +243,7 @@ Strictly avoid deprecated or ambiguous Ansible patterns:
 | `opendoas` | 01 | OpenDoas and the `sudo` shim. | [roles/opendoas](roles/opendoas/README.md) |
 | `filesystem` | 01 | ZRAM and periodic trim. | [roles/filesystem](roles/filesystem/README.md) |
 | `hostname` | 01 | Hostname and `/etc/hosts`. | [roles/hostname](roles/hostname/README.md) |
-| `xlibre` | 02 | XLibre X11 server. | [roles/xlibre](roles/xlibre/README.md) |
+| `xorg` | 02 | Xorg X11 server. | [roles/xorg](roles/xorg/README.md) |
 | `display_manager` | 02 | Ly display manager. | [roles/display_manager](roles/display_manager/README.md) |
 | `nvidia` | 02 | NVIDIA driver and DKMS module. | [roles/nvidia](roles/nvidia/README.md) |
 | `desktop_environment` | 02 | i3, fonts and user configuration. | [roles/desktop_environment](roles/desktop_environment/README.md) |

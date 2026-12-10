@@ -1,5 +1,5 @@
 ---
-- name: Verify installed XLibre packages
+- name: Verify installed Xorg packages
   ansible.builtin.command:
     argv: >-
       {{
@@ -14,26 +14,26 @@
       }}
   changed_when: false
 
-- name: Verify the XLibre COPR repository file
+- name: Verify the Xorg server binary
   ansible.builtin.stat:
-    path: "{{ xlibre_copr_repo_file }}"
-  register: xlibre_copr_repo
+    path: /usr/bin/X
+  register: xorg_server_binary
 
-- name: Assert the XLibre COPR repository is enabled
+- name: Assert the Xorg server binary exists
   ansible.builtin.assert:
     that:
-      - xlibre_copr_repo.stat.exists
-    fail_msg: The XLibre COPR repository file is missing.
+      - xorg_server_binary.stat.exists
+    fail_msg: /usr/bin/X is missing.
 
 - name: Verify the X11 session startup file
   ansible.builtin.stat:
     path: "{{ workstation_home }}/.xinitrc"
-  register: xlibre_xinitrc
+  register: xorg_xinitrc
 
 - name: Assert the X11 session startup file is executable
   ansible.builtin.assert:
     that:
-      - xlibre_xinitrc.stat.exists
-      - xlibre_xinitrc.stat.isreg
-      - xlibre_xinitrc.stat.executable
+      - xorg_xinitrc.stat.exists
+      - xorg_xinitrc.stat.isreg
+      - xorg_xinitrc.stat.executable
     fail_msg: ~/.xinitrc is missing or not executable.

@@ -1,6 +1,0 @@
----
-- name: Install XLibre bootstrap packages
-  ansible.builtin.dnf:
-    name: "{{ xlibre_bootstrap_packages }}"
-    state: present
-  environment: "{{ proxy_env }}"

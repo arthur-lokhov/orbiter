@@ -21,9 +21,9 @@
         - always
 
   roles:
-    - role: xlibre
+    - role: xorg
       tags:
-        - xlibre
+        - xorg
 
     - role: display_manager
       tags:
