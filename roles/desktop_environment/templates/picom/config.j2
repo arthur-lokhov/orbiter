@@ -10,7 +10,7 @@
 
 backend = "glx";
 vsync = true;
-use-damage = true;
+use-damage = false;
 unredir-if-possible = false;
 detect-client-opacity = true;
 
@@ -134,6 +134,10 @@ rules = (
     {
         match = "window_type = 'tooltip'";
         corner-radius = 5;
+    },
+    {
+        match = "class_g = 'kitty'";
+	opacity = 0.9;
     }
 );
 
