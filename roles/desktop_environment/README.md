@@ -45,6 +45,8 @@ Installs the i3 desktop environment, fonts and user configuration.
 - `templates/sxhkd/sxhkdrc.j2`
 - `templates/systemd/user/*.service.j2`
 - `templates/user-dirs.dirs.j2`
+- `templates/bin/terminal.j2`
+- `templates/desktop/kitty.desktop.j2`
 
 ## NetworkManager applet
 

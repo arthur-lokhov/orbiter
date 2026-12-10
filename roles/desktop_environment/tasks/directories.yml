@@ -56,3 +56,11 @@
     owner: "{{ workstation_user }}"
     group: "{{ workstation_group }}"
     mode: "0644"
+
+- name: Create the local applications directory
+  ansible.builtin.file:
+    path: "{{ workstation_home }}/.local/share/applications"
+    state: directory
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0755"

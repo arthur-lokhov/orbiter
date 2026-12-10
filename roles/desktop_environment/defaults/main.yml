@@ -15,6 +15,7 @@ desktop_environment_package_sets:
       - xclip
       - flameshot
       - kitty
+      - tmux
       - doublecmd-qt6
       - firefox
       - gnome-keyring

@@ -62,3 +62,19 @@
     owner: "{{ workstation_user }}"
     group: "{{ workstation_group }}"
     mode: "0644"
+
+- name: Configure the tmux terminal launcher
+  ansible.builtin.template:
+    src: bin/terminal.j2
+    dest: "{{ workstation_home }}/.local/bin/terminal"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0755"
+
+- name: Configure the Kitty desktop entry
+  ansible.builtin.template:
+    src: desktop/kitty.desktop.j2
+    dest: "{{ workstation_home }}/.local/share/applications/kitty.desktop"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"

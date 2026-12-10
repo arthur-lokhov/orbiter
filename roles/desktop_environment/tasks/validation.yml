@@ -29,6 +29,8 @@
     - .config/kitty/kitty.conf
     - .config/systemd/user/i3-session.target
     - wallpaper.jpg
+    - .local/bin/terminal
+    - .local/share/applications/kitty.desktop
 
 - name: Assert the desktop configuration files exist
   ansible.builtin.assert:
@@ -50,3 +52,15 @@
     that:
       - desktop_environment_font_validation.stat.exists
     fail_msg: The Ubuntu Mono Nerd Font is missing.
+
+- name: Check the terminal launcher
+  ansible.builtin.stat:
+    path: "{{ workstation_home }}/.local/bin/terminal"
+  register: desktop_environment_terminal_launcher
+
+- name: Assert the terminal launcher is executable
+  ansible.builtin.assert:
+    that:
+      - desktop_environment_terminal_launcher.stat.exists
+      - desktop_environment_terminal_launcher.stat.executable
+    fail_msg: The tmux terminal launcher is missing or not executable.
