@@ -10,7 +10,7 @@ Installs the i3 desktop environment, fonts and user configuration.
 | `fonts.yml` | `desktop_environment:fonts` | Installs the Ubuntu Mono Nerd Font. |
 | `directories.yml` | `desktop_environment:directories` | Creates config and XDG user directories. |
 | `configure.yml` | `desktop_environment:configure` | Renders the application configuration files. |
-| `autostart.yml` | `desktop_environment:autostart` | Disables the system NetworkManager applet autostart through a user XDG override. |
+| `autostart.yml` | `desktop_environment:autostart` | Disables the system NetworkManager applet through user XDG overrides. |
 | `session.yml` | `desktop_environment:session` | Installs the user systemd session units. |
 | `wallpaper.yml` | `desktop_environment:wallpaper` | Copies the wallpaper. |
 | `validation.yml` | `desktop_environment:validation` | Verifies packages, configuration files and the font. |

@@ -12,7 +12,11 @@ backend = "glx";
 vsync = true;
 use-damage = false;
 unredir-if-possible = false;
-detect-client-opacity = true;
+
+# Ignore opacity requested by clients through _NET_WM_WINDOW_OPACITY.
+# Transparency is opt-in through the window rules below, so only explicitly
+# listed applications are translucent.
+detect-client-opacity = false;
 
 # --------------------------------------------------------------------------
 # Shadows and rounded corners
@@ -118,7 +122,16 @@ animations = (
 # Window rules
 # --------------------------------------------------------------------------
 
+# Transparency and blur are opt-in per application. Later rules take precedence
+# in Picom, so the first block below is the opaque, unblurred baseline and every
+# application rule after it can opt in. To make another application translucent,
+# copy the Kitty block and adjust the match expression.
 rules = (
+    {
+        # Baseline for every window. Keep this block first.
+        opacity = 1.0;
+        blur-background = false;
+    },
     {
         match = "window_type = 'desktop'";
         shadow = false;
@@ -137,7 +150,8 @@ rules = (
     },
     {
         match = "class_g = 'kitty'";
-	opacity = 0.9;
+        opacity = 0.9;
+        blur-background = true;
     }
 );
 

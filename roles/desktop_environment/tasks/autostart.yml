@@ -14,4 +14,3 @@
     owner: "{{ workstation_user }}"
     group: "{{ workstation_group }}"
     mode: "0644"
-
