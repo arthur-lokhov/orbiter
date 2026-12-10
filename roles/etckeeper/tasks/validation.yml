@@ -47,6 +47,24 @@
       The etckeeper DNF5 integration file is missing.
       Check the etckeeper-dnf5 package installation.
 
+- name: Verify the etckeeper DNF5 pre-install hook state
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -Eq
+      - "{{ '^pre_base_setup:' if etckeeper_dnf5_pre_install_enabled | bool else '^#pre_base_setup:' }}"
+      - /etc/dnf/libdnf5-plugins/actions.d/etckeeper.actions
+  changed_when: false
+
+- name: Verify the etckeeper DNF5 post-transaction hook
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -Eq
+      - '^post_transaction::::'
+      - /etc/dnf/libdnf5-plugins/actions.d/etckeeper.actions
+  changed_when: false
+
 - name: Read the etckeeper timer state
   ansible.builtin.command:
     argv:

@@ -9,6 +9,14 @@
     group: root
     mode: "0644"
 
+- name: Configure the etckeeper DNF5 pre-install hook
+  ansible.builtin.replace:
+    path: /etc/dnf/libdnf5-plugins/actions.d/etckeeper.actions
+    regexp: '^#?pre_base_setup:'
+    replace: >-
+      {{ 'pre_base_setup:' if etckeeper_dnf5_pre_install_enabled | bool
+         else '#pre_base_setup:' }}
+
 - name: Configure etckeeper daily commits
   ansible.builtin.lineinfile:
     path: /etc/etckeeper/etckeeper.conf

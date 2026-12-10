@@ -10,3 +10,7 @@ etckeeper_package_sets:
 
 # Message used for the initial repository commit.
 etckeeper_initial_commit_message: "Initial Orbiter configuration"
+
+# The upstream DNF5 pre_base_setup hook runs for unprivileged DNF commands
+# and attempts to write into root-owned etckeeper cache files.
+etckeeper_dnf5_pre_install_enabled: false
