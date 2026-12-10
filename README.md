@@ -20,8 +20,9 @@ The inventory uses a local connection. Every play runs with `serial: 1` and `any
 
 - `inventory/group_vars/all/wifi.yml`
 - `roles/xray/files/config.json`
+- `roles/remote_access/files/ssh/` (after the initial encryption)
 
-Never decrypt, rewrite or commit these files with plaintext content.
+Never decrypt, rewrite or commit these files with plaintext content. The `remote_access` material is copied in plaintext for the initial hand-off and must be encrypted before the first commit.
 
 ## Repository layout
 
@@ -251,6 +252,7 @@ Strictly avoid deprecated or ambiguous Ansible patterns:
 | `gamerun` | 03 | Steam, GameMode and GE-Proton. | [roles/gamerun](roles/gamerun/README.md) |
 | `media` | 03 | RPM Fusion FFmpeg and multimedia. | [roles/media](roles/media/README.md) |
 | `containers` | 03 | Rootless Podman and image pruning. | [roles/containers](roles/containers/README.md) |
+| `remote_access` | 03 | SSH client material and the Remmina RDP/VNC client. | [roles/remote_access](roles/remote_access/README.md) |
 
 Playbook details are in [playbooks/README.md](playbooks/README.md).
 
@@ -261,7 +263,7 @@ All installation values are under `inventory/group_vars/all/`:
 | File | Contents |
 | --- | --- |
 | `workstation.yml` | Workstation user, target distribution and major version. |
-| `features.yml` | `gamerun_enabled`, `media_enabled`, `containers_enabled`. |
+| `features.yml` | `gamerun_enabled`, `media_enabled`, `containers_enabled`, `remote_access_enabled`. |
 | `network.yml` | Proxy settings and computed `proxy_env`. |
 | `wifi.yml` | Vault-encrypted Wi-Fi SSID and password. |
 | `network_stack.yml` | Interfaces, DHCP/router-advertisement policy. |
@@ -275,6 +277,7 @@ All installation values are under `inventory/group_vars/all/`:
 | `opendoas.yml` | OpenDoas rules. |
 | `xray.yml` | Xray configuration and service toggles. |
 | `containers.yml` | Podman image prune schedule and retention. |
+| `remote_access.yml` | SSH client keys and configuration. |
 
 ## Adding or changing a role
 

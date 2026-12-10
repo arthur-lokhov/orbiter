@@ -1,0 +1,70 @@
+---
+- name: Create the SSH client directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - path: "{{ workstation_home }}/.ssh"
+      mode: "0700"
+    - path: "{{ workstation_home }}/.ssh/config.d"
+      mode: "0700"
+    - path: "{{ workstation_home }}/.ssh/config.d/managed"
+      mode: "0700"
+    - path: "{{ workstation_home }}/.ssh/control"
+      mode: "0700"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Deploy the SSH client configuration
+  ansible.builtin.copy:
+    src: ssh/config
+    dest: "{{ workstation_home }}/.ssh/config"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0600"
+
+- name: Deploy the SSH client configuration fragments
+  ansible.builtin.copy:
+    src: "ssh/config.d/{{ item }}"
+    dest: "{{ workstation_home }}/.ssh/config.d/{{ item }}"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0600"
+  loop: "{{ remote_access_ssh_config_files }}"
+  loop_control:
+    label: "{{ item }}"
+
+- name: Deploy the private SSH keys
+  ansible.builtin.copy:
+    src: "ssh/keys/{{ item }}"
+    dest: "{{ workstation_home }}/.ssh/{{ item }}"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0600"
+    diff: false
+  no_log: true
+  loop: "{{ remote_access_ssh_private_keys }}"
+  loop_control:
+    label: "{{ item }}"
+
+- name: Deploy the public SSH keys
+  ansible.builtin.copy:
+    src: "ssh/keys/{{ item }}"
+    dest: "{{ workstation_home }}/.ssh/{{ item }}"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_group }}"
+    mode: "0644"
+  loop: "{{ remote_access_ssh_public_keys }}"
+  loop_control:
+    label: "{{ item }}"
+
+- name: Restore SELinux contexts on the SSH client material
+  ansible.builtin.command:
+    argv:
+      - restorecon
+      - -RF
+      - "{{ workstation_home }}/.ssh"
+  changed_when: false

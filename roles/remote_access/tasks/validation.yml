@@ -1,0 +1,133 @@
+---
+- name: Verify installed remote access packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            query('ansible.builtin.vars', ansible_role_name ~ '_package_sets') | first
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
+
+- name: Check the SSH client configuration
+  ansible.builtin.stat:
+    path: "{{ workstation_home }}/.ssh/config"
+  register: remote_access_ssh_config
+
+- name: Check the SSH configuration fragments
+  ansible.builtin.stat:
+    path: "{{ workstation_home }}/.ssh/config.d/{{ item }}"
+  loop: "{{ remote_access_ssh_config_files }}"
+  loop_control:
+    label: "{{ item }}"
+  register: remote_access_ssh_config_fragments
+
+- name: Check the private SSH keys
+  ansible.builtin.stat:
+    path: "{{ workstation_home }}/.ssh/{{ item }}"
+  loop: "{{ remote_access_ssh_private_keys }}"
+  loop_control:
+    label: "{{ item }}"
+  register: remote_access_ssh_private_key_files
+
+- name: Check the public SSH keys
+  ansible.builtin.stat:
+    path: "{{ workstation_home }}/.ssh/{{ item }}"
+  loop: "{{ remote_access_ssh_public_keys }}"
+  loop_control:
+    label: "{{ item }}"
+  register: remote_access_ssh_public_key_files
+
+- name: Assert the SSH client configuration is present and private
+  ansible.builtin.assert:
+    that:
+      - remote_access_ssh_config.stat.exists
+      - remote_access_ssh_config.stat.isreg
+      - remote_access_ssh_config.stat.mode == '0600'
+      - remote_access_ssh_config.stat.pw_name == workstation_user
+      - remote_access_ssh_config.stat.gr_name == workstation_group
+    fail_msg: The SSH client configuration is missing, not private or not owned by the workstation user.
+
+- name: Assert the SSH client material is present and private
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+      - item.stat.mode == '0600'
+      - item.stat.pw_name == workstation_user
+      - item.stat.gr_name == workstation_group
+    fail_msg: "Missing or incorrectly protected SSH material: {{ item.item }}"
+  loop: "{{ remote_access_ssh_private_key_files.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Assert the SSH configuration fragments are present
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+      - item.stat.mode == '0600'
+      - item.stat.pw_name == workstation_user
+      - item.stat.gr_name == workstation_group
+    fail_msg: "Missing or incorrectly protected SSH fragment: {{ item.item }}"
+  loop: "{{ remote_access_ssh_config_fragments.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Assert the public SSH keys are present
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+      - item.stat.mode == '0644'
+      - item.stat.pw_name == workstation_user
+      - item.stat.gr_name == workstation_group
+    fail_msg: "Missing or incorrectly protected public SSH key: {{ item.item }}"
+  loop: "{{ remote_access_ssh_public_key_files.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Verify the SSH client configuration parses
+  ansible.builtin.command:
+    argv:
+      - ssh
+      - -G
+      - github.com
+  become: true
+  become_user: "{{ workstation_user }}"
+  environment:
+    HOME: "{{ workstation_home }}"
+  register: remote_access_ssh_parse
+  changed_when: false
+
+- name: Check the remote access client binaries
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /usr/bin/ssh
+    - /usr/bin/remmina
+  loop_control:
+    label: "{{ item }}"
+  register: remote_access_client_binaries
+
+- name: Assert the remote access client binaries are executable
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+      - item.stat.executable
+    fail_msg: "Missing or non-executable client binary: {{ item.item }}"
+  loop: "{{ remote_access_client_binaries.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Display the installed remote access clients
+  ansible.builtin.debug:
+    msg:
+      - "SSH: /usr/bin/ssh (OpenSSH client)"
+      - "RDP and VNC: /usr/bin/remmina (Remmina with the RDP and VNC plugins)"

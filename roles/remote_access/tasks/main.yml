@@ -1,0 +1,16 @@
+---
+- name: Install remote access clients
+  ansible.builtin.import_tasks: packages.yml
+  tags:
+    - remote_access:packages
+    - remote_access:install
+
+- name: Configure the SSH client material
+  ansible.builtin.import_tasks: ssh.yml
+  tags:
+    - remote_access:ssh
+
+- name: Validate remote access clients
+  ansible.builtin.import_tasks: validation.yml
+  tags:
+    - remote_access:validation

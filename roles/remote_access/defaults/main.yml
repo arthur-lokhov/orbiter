@@ -1,0 +1,15 @@
+---
+# Client packages for reaching remote machines. This role does not configure
+# server-side remote access. Package names follow Fedora and therefore live in
+# defaults. Remmina is the primary RDP and VNC client; its protocol support is
+# provided by the separate plugin packages.
+remote_access_package_sets:
+  - name: SSH client
+    packages:
+      - openssh-clients
+
+  - name: Remmina remote desktop client
+    packages:
+      - remmina
+      - remmina-plugins-rdp
+      - remmina-plugins-vnc

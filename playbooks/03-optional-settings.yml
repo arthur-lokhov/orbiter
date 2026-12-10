@@ -35,3 +35,8 @@
       tags:
         - containers
       when: containers_enabled | default(true) | bool
+
+    - role: remote_access
+      tags:
+        - remote_access
+      when: remote_access_enabled | default(true) | bool

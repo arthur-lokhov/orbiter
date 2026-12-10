@@ -4,3 +4,4 @@
 gamerun_enabled: true
 media_enabled: true
 containers_enabled: true
+remote_access_enabled: true

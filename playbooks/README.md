@@ -23,7 +23,7 @@ ansible-playbook playbooks/02-desktop-configuration.yml
 ansible-playbook playbooks/03-optional-settings.yml
 ```
 
-The Vault password is required because `inventory/group_vars/all/wifi.yml` and `roles/xray/files/config.json` are encrypted. Pass `--ask-vault-pass` or use a configured Vault password source.
+The Vault password is required because `inventory/group_vars/all/wifi.yml` and `roles/xray/files/config.json` are encrypted, and the `remote_access` SSH material must be encrypted before it is committed. Pass `--ask-vault-pass` or use a configured Vault password source.
 
 ## 01 - Reconfigure workstation
 
@@ -62,6 +62,7 @@ Opt-in roles controlled by `inventory/group_vars/all/features.yml`.
 | `gamerun` | `gamerun_enabled` | Steam, GameMode and GE-Proton. |
 | `media` | `media_enabled` | RPM Fusion FFmpeg and multimedia apps. |
 | `containers` | `containers_enabled` | Rootless Podman and image pruning. |
+| `remote_access` | `remote_access_enabled` | SSH client material and the Remmina RDP/VNC client. |
 
 ## Tags
 

@@ -1,0 +1,21 @@
+---
+# SSH client material shipped under roles/remote_access/files/ssh. The private
+# keys are already protected with a passphrase, but the whole set must still be
+# encrypted with Ansible Vault before it is committed.
+remote_access_ssh_private_keys:
+  - id_ed25519
+  - id_ed25519_git
+  - id_ed25519_personal
+  - id_ed25519_prod
+
+remote_access_ssh_public_keys:
+  - id_ed25519.pub
+  - id_ed25519_git.pub
+  - id_ed25519_personal.pub
+  - id_ed25519_prod.pub
+
+remote_access_ssh_config_files:
+  - 10-personal.conf
+  - 20-work.conf
+  - 30-git.conf
+  - 99-global.conf
