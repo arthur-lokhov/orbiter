@@ -1,0 +1,41 @@
+---
+# Observability retention and ingestion policy for this installation.
+#
+# Metrics are kept for one year so that long-term load patterns remain
+# comparable. Logs are kept for 30 days, which is enough to investigate a
+# game or neural-network run after the fact without growing without bound.
+observability_metrics_retention: "365d"
+# Disk ceiling as a safety net for long retention. The cap is only reached if
+# series cardinality grows beyond the current node and GPU exporters.
+observability_logs_retention: "30d"
+observability_logs_max_disk: "20GB"
+
+# The journal is also copied to VictoriaLogs. Local journald storage is only
+# a short buffer for early boot and for the case where the stack is stopped.
+observability_journald_max_use: "1G"
+observability_journald_max_retention: "7day"
+observability_journald_rate_limit_burst: 10000
+
+# The Grafana administrator password is optional. When
+# observability_grafana_admin_password is unset or empty (the role default),
+# the role generates a random password once and stores it on the host in
+# /etc/grafana/observability-admin-password. To choose the password yourself,
+# define the variable in a Vault-encrypted file under inventory/group_vars/all/
+# (see roles/observability/README.md). Do not put it in this plaintext file.
+
+# File logs collected by vlagent. The journal already covers journald, kernel
+# and audit messages, so only file-only logs are listed here.
+#
+# vlagent pairs every glob with the exclude glob in the same position, so each
+# entry carries its own exclusion. Rotated and compressed copies are skipped:
+# vlagent follows the active file and reading a rotated copy from the
+# beginning would ingest lines that were already collected.
+observability_vlagent_files:
+  - glob: /var/log/dnf5.log*
+    exclude: /var/log/dnf5.log.*
+  - glob: /var/log/dnf.rpm.log*
+    exclude: /var/log/dnf.rpm.log.*
+  - glob: /var/log/Xorg.*.log*
+    exclude: /var/log/Xorg.*.log.*
+  - glob: /var/log/ly.log*
+    exclude: /var/log/ly.log.*

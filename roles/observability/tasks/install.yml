@@ -1,0 +1,151 @@
+---
+- name: Create observability service groups
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    system: true
+    state: present
+  loop:
+    - name: victoria-metrics
+    - name: victoria-logs
+    - name: vlagent
+    - name: nvidia-exporter
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create observability service accounts
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    group: "{{ item.name }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ item.home }}"
+    create_home: false
+    state: present
+  loop:
+    - name: victoria-metrics
+      home: "{{ observability_victoria_metrics_data }}"
+    - name: victoria-logs
+      home: "{{ observability_victoria_logs_data }}"
+    - name: vlagent
+      home: "{{ observability_vlagent_data }}"
+    - name: nvidia-exporter
+      home: /nonexistent
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create the observability configuration directory
+  ansible.builtin.file:
+    path: "{{ observability_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Compute the observability installation signature
+  ansible.builtin.set_fact:
+    observability_install_signature: >-
+      {{ observability_artifacts | to_json | hash('sha256') }}
+
+- name: Inspect the installed observability binaries
+  ansible.builtin.stat:
+    path: "{{ observability_bin_dir }}/{{ item.install_name }}"
+  loop: "{{ observability_artifacts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: observability_installed_binaries
+
+- name: Inspect the observability installation signature
+  ansible.builtin.stat:
+    path: "{{ observability_install_signature_file }}"
+  register: observability_install_signature_status
+
+- name: Read the observability installation signature
+  ansible.builtin.slurp:
+    src: "{{ observability_install_signature_file }}"
+  register: observability_install_signature_content
+  when: observability_install_signature_status.stat.exists
+
+- name: Decide whether the observability binaries must be installed
+  ansible.builtin.set_fact:
+    observability_install_required: >-
+      {{
+        (not observability_install_signature_status.stat.exists)
+        or (
+          observability_install_signature_content.content | b64decode | trim
+        ) != observability_install_signature
+        or (
+          observability_installed_binaries.results
+          | rejectattr('stat.exists')
+          | list
+          | length > 0
+        )
+      }}
+
+- name: Install pinned observability binaries
+  when: observability_install_required | bool
+  block:
+    - name: Create the observability staging directory
+      ansible.builtin.file:
+        path: "{{ observability_staging_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download observability release archives
+      ansible.builtin.get_url:
+        url: "https://github.com/{{ item.project }}/releases/download/{{ item.release }}/{{ item.asset }}"
+        dest: "/tmp/orbiter-{{ item.name }}-{{ item.release }}.tar.gz"
+        checksum: "sha256:{{ item.sha256 }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ observability_artifacts }}"
+      loop_control:
+        label: "{{ item.name }}"
+      environment: "{{ proxy_env }}"
+
+    - name: Extract observability release archives
+      ansible.builtin.unarchive:
+        src: "/tmp/orbiter-{{ item.name }}-{{ item.release }}.tar.gz"
+        dest: "{{ observability_staging_dir }}"
+        remote_src: true
+        creates: "{{ observability_staging_dir }}/{{ item.binary }}"
+      loop: "{{ observability_artifacts }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Install observability binaries
+      ansible.builtin.copy:
+        src: "{{ observability_staging_dir }}/{{ item.binary }}"
+        dest: "{{ observability_bin_dir }}/{{ item.install_name }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+      loop: "{{ observability_artifacts }}"
+      loop_control:
+        label: "{{ item.name }}"
+      notify: "{{ item.handler }}"
+
+    - name: Record the observability installation signature
+      ansible.builtin.copy:
+        content: "{{ observability_install_signature }}\n"
+        dest: "{{ observability_install_signature_file }}"
+        owner: root
+        group: root
+        mode: "0644"
+  always:
+    - name: Remove the observability staging directory
+      ansible.builtin.file:
+        path: "{{ observability_staging_dir }}"
+        state: absent
+
+- name: Remove downloaded observability release archives
+  ansible.builtin.file:
+    path: "/tmp/orbiter-{{ item.name }}-{{ item.release }}.tar.gz"
+    state: absent
+  loop: "{{ observability_artifacts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: observability_install_required | bool

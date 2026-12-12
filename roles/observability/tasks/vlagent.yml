@@ -1,0 +1,17 @@
+---
+- name: Create the vlagent data directory
+  ansible.builtin.file:
+    path: "{{ observability_vlagent_data }}"
+    state: directory
+    owner: vlagent
+    group: vlagent
+    mode: "0750"
+
+- name: Deploy the vlagent service
+  ansible.builtin.template:
+    src: vlagent.service.j2
+    dest: /etc/systemd/system/vlagent.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart vlagent

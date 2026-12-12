@@ -1,0 +1,62 @@
+---
+- name: Install observability packages
+  ansible.builtin.import_tasks: packages.yml
+  tags:
+    - observability:packages
+    - observability:install
+
+- name: Install pinned observability binaries
+  ansible.builtin.import_tasks: install.yml
+  tags:
+    - observability:install
+
+- name: Configure SELinux for the observability stack
+  ansible.builtin.import_tasks: selinux.yml
+  tags:
+    - observability:selinux
+    - observability:install
+    - observability:journald
+    - observability:grafana
+
+- name: Configure journald ingestion
+  ansible.builtin.import_tasks: journald.yml
+  tags:
+    - observability:journald
+
+- name: Configure file log collection
+  ansible.builtin.import_tasks: vlagent.yml
+  tags:
+    - observability:vlagent
+
+- name: Configure observability services
+  ansible.builtin.import_tasks: configure.yml
+  tags:
+    - observability:configure
+
+- name: Configure Grafana
+  ansible.builtin.import_tasks: grafana.yml
+  tags:
+    - observability:grafana
+
+- name: Apply pending observability handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Manage observability services
+  ansible.builtin.import_tasks: services.yml
+  when: not ansible_check_mode
+  tags:
+    - observability:services
+
+- name: Manage the Grafana administrator password
+  ansible.builtin.import_tasks: grafana_password.yml
+  tags:
+    - observability:grafana
+
+- name: Apply pending observability handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Validate the observability stack
+  ansible.builtin.import_tasks: validation.yml
+  when: not ansible_check_mode
+  tags:
+    - observability:validation

@@ -1,0 +1,47 @@
+---
+- name: Ensure the journal configuration directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/systemd/journald.conf.d
+    - /etc/systemd/journal-upload.conf.d
+    - /etc/systemd/system/systemd-journal-upload.service.d
+
+- name: Ensure the persistent journal directory exists
+  ansible.builtin.file:
+    path: /var/log/journal
+    state: directory
+    owner: root
+    group: systemd-journal
+    mode: "2755"
+
+- name: Deploy the journald retention policy
+  ansible.builtin.template:
+    src: journald.conf.j2
+    dest: /etc/systemd/journald.conf.d/observability.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart journald
+
+- name: Deploy the journal upload configuration
+  ansible.builtin.template:
+    src: journal-upload.conf.j2
+    dest: /etc/systemd/journal-upload.conf.d/observability.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart systemd-journal-upload
+
+- name: Deploy the journal upload resource limits
+  ansible.builtin.template:
+    src: journal-upload.service.conf.j2
+    dest: /etc/systemd/system/systemd-journal-upload.service.d/observability.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart systemd-journal-upload

@@ -64,6 +64,7 @@ Opt-in roles controlled by `inventory/group_vars/all/features.yml`.
 | `media` | `media_enabled` | RPM Fusion FFmpeg and multimedia apps. |
 | `containers` | `containers_enabled` | Rootless Podman and image pruning. |
 | `remote_access` | `remote_access_enabled` | SSH client material and the Remmina RDP/VNC client. |
+| `observability` | `observability_enabled` | Loopback-only VictoriaMetrics, VictoriaLogs, Grafana and exporters. |
 
 ## Tags
 

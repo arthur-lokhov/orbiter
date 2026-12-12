@@ -1,0 +1,61 @@
+---
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Restart VictoriaMetrics
+  ansible.builtin.systemd_service:
+    name: victoria-metrics
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Restart VictoriaLogs
+  ansible.builtin.systemd_service:
+    name: victoria-logs
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Restart vlagent
+  ansible.builtin.systemd_service:
+    name: vlagent
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Restart journald
+  ansible.builtin.systemd_service:
+    name: systemd-journald
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Restart systemd-journal-upload
+  ansible.builtin.systemd_service:
+    name: systemd-journal-upload
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Restart node exporter
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Restart NVIDIA GPU exporter
+  ansible.builtin.systemd_service:
+    name: nvidia-gpu-exporter
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Restart Grafana
+  ansible.builtin.systemd_service:
+    name: grafana-server
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode

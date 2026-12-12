@@ -12,6 +12,7 @@ nvidia_package_sets:
     packages:
       - nvidia-driver
       - kmod-nvidia-open-dkms
+      - nvidia-driver-cuda
       - nvidia-driver-cuda-libs
       - nvidia-settings
 

@@ -1,0 +1,86 @@
+---
+- name: Resolve the SELinux state
+  ansible.builtin.set_fact:
+    observability_selinux_enabled: >-
+      {{ ansible_facts.get('selinux', {}).get('status', 'disabled') == 'enabled' }}
+
+- name: Create the local SELinux policy directory
+  ansible.builtin.file:
+    path: "{{ observability_selinux_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: observability_selinux_enabled | bool
+
+- name: Deploy the local SELinux policy source
+  ansible.builtin.copy:
+    src: "{{ observability_selinux_policy_name }}.te"
+    dest: "{{ observability_selinux_dir }}/{{ observability_selinux_policy_name }}.te"
+    owner: root
+    group: root
+    mode: "0644"
+  register: observability_selinux_policy_source
+  when: observability_selinux_enabled | bool
+
+- name: Inspect the loaded SELinux policy modules
+  ansible.builtin.command:
+    argv:
+      - semodule
+      - -l
+  register: observability_selinux_modules
+  changed_when: false
+  when: observability_selinux_enabled | bool
+
+- name: Align the SELinux port labels
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      port="{{ item.port }}"
+      desired="{{ item.setype }}"
+      current=$(semanage port -l | awk '$2 == "tcp"' \
+        | grep -E "(^|[[:space:],])${port}([[:space:],]|$)" \
+        | awk '{print $1}' | head -n 1)
+      if [ "$current" = "$desired" ]; then
+        exit 0
+      fi
+      if [ -n "$current" ]; then
+        semanage port -m -t "$desired" -p tcp "$port"
+      else
+        semanage port -a -t "$desired" -p tcp "$port"
+      fi
+      exit 2
+    executable: /bin/sh
+  loop:
+    - port: "{{ observability_metrics_port }}"
+      setype: http_port_t
+    - port: "{{ observability_logs_port }}"
+      setype: journal_remote_port_t
+  loop_control:
+    label: "{{ item.port }} -> {{ item.setype }}"
+  register: observability_selinux_port_status
+  changed_when: observability_selinux_port_status.rc == 2
+  failed_when: observability_selinux_port_status.rc not in [0, 2]
+  when: observability_selinux_enabled | bool
+
+- name: Build and install the local SELinux policy module
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      umask 077
+      workdir=$(mktemp -d)
+      trap 'rm -rf "$workdir"' EXIT
+      checkmodule -M -m -o "$workdir/{{ observability_selinux_policy_name }}.mod" \
+        "{{ observability_selinux_dir }}/{{ observability_selinux_policy_name }}.te"
+      semodule_package -o "$workdir/{{ observability_selinux_policy_name }}.pp" \
+        -m "$workdir/{{ observability_selinux_policy_name }}.mod"
+      semodule -i "$workdir/{{ observability_selinux_policy_name }}.pp"
+    executable: /bin/sh
+  when:
+    - observability_selinux_enabled | bool
+    - not ansible_check_mode
+    - >-
+      observability_selinux_policy_source is changed
+      or observability_selinux_policy_name
+         not in (observability_selinux_modules.stdout | default(''))
+  changed_when: true

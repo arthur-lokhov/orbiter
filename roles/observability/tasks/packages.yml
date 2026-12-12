@@ -1,0 +1,17 @@
+---
+# Canonical package installation logic shared by every Orbiter role.
+# Do not add role-specific branches here. Extend <role>_package_sets in
+# defaults/main.yml instead.
+- name: "Install {{ ansible_role_name }} packages"
+  ansible.builtin.dnf:
+    name: "{{ item.packages }}"
+    state: "{{ item.state | default('present') }}"
+    allowerasing: "{{ item.allowerasing | default(false) }}"
+    install_weak_deps: "{{ item.install_weak_deps | default(true) }}"
+    exclude: "{{ item.exclude | default(omit) }}"
+  loop: "{{ query('ansible.builtin.vars', ansible_role_name ~ '_package_sets') | first }}"
+  loop_control:
+    label: "{{ item.name | default(item.packages | join(', ')) }}"
+  when: item.when | default(true) | bool
+  environment: "{{ proxy_env }}"
+  register: orbiter_package_result

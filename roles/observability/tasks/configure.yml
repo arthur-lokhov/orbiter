@@ -1,0 +1,96 @@
+---
+- name: Create the observability configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ observability_config_dir }}"
+    - "{{ observability_config_dir }}/victoria-metrics"
+    - /etc/systemd/system
+    - /etc/systemd/system/prometheus-node-exporter.service.d
+
+- name: Create the VictoriaMetrics and VictoriaLogs data directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "0750"
+  loop:
+    - path: "{{ observability_victoria_metrics_data }}"
+      owner: victoria-metrics
+    - path: "{{ observability_victoria_logs_data }}"
+      owner: victoria-logs
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Check for an NVIDIA device node
+  ansible.builtin.stat:
+    path: /dev/nvidia0
+  register: observability_configure_nvidia_device
+
+- name: Deploy the observability memory slice
+  ansible.builtin.template:
+    src: observability.slice.j2
+    dest: /etc/systemd/system/observability.slice
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Deploy the VictoriaMetrics scrape configuration
+  ansible.builtin.template:
+    src: scrape.yml.j2
+    dest: "{{ observability_victoria_metrics_config }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart VictoriaMetrics
+
+- name: Deploy the VictoriaMetrics service
+  ansible.builtin.template:
+    src: victoria-metrics.service.j2
+    dest: /etc/systemd/system/victoria-metrics.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart VictoriaMetrics
+
+- name: Deploy the VictoriaLogs service
+  ansible.builtin.template:
+    src: victoria-logs.service.j2
+    dest: /etc/systemd/system/victoria-logs.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart VictoriaLogs
+
+- name: Deploy the NVIDIA GPU exporter service
+  ansible.builtin.template:
+    src: nvidia-gpu-exporter.service.j2
+    dest: /etc/systemd/system/nvidia-gpu-exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart NVIDIA GPU exporter
+
+- name: Deploy the node exporter arguments
+  ansible.builtin.template:
+    src: node-exporter.default.j2
+    dest: /etc/default/prometheus-node-exporter
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart node exporter
+
+- name: Deploy the node exporter resource limits
+  ansible.builtin.template:
+    src: node-exporter.service.conf.j2
+    dest: /etc/systemd/system/prometheus-node-exporter.service.d/observability.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart node exporter

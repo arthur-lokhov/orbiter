@@ -40,3 +40,8 @@
       tags:
         - remote_access
       when: remote_access_enabled | default(true) | bool
+
+    - role: observability
+      tags:
+        - observability
+      when: observability_enabled | default(true) | bool

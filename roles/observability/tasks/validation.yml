@@ -1,0 +1,325 @@
+---
+- name: Verify installed observability packages
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q']
+        + (
+            query('ansible.builtin.vars', ansible_role_name ~ '_package_sets') | first
+            | selectattr('state', 'undefined')
+            | map(attribute='packages')
+            | flatten
+            | list
+          )
+      }}
+  changed_when: false
+
+- name: Inspect the installed observability binaries
+  ansible.builtin.stat:
+    path: "{{ observability_bin_dir }}/{{ item.install_name }}"
+  loop: "{{ observability_artifacts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: observability_binary_status
+
+- name: Verify the observability binaries are executable
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.executable
+    fail_msg: >-
+      {{ observability_bin_dir }}/{{ item.item.install_name }}
+      is missing or not executable.
+  loop: "{{ observability_binary_status.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+
+- name: Inspect the observability configuration files
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ observability_victoria_metrics_config }}"
+    - "{{ observability_victoria_metrics_data }}"
+    - "{{ observability_victoria_logs_data }}"
+    - "{{ observability_vlagent_data }}"
+    - "{{ observability_grafana_config }}"
+    - "{{ observability_grafana_dashboards_dir }}/system-overview.json"
+    - "{{ observability_grafana_dashboards_dir }}/logs.json"
+  register: observability_config_status
+
+- name: Verify the observability configuration is present
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+    fail_msg: "{{ item.item }} is missing."
+  loop: "{{ observability_config_status.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Inspect the installed VictoriaLogs Grafana plugin
+  ansible.builtin.stat:
+    path: "{{ observability_grafana_plugins_dir }}/{{ observability_grafana_plugin }}/plugin.json"
+  register: observability_validation_grafana_plugin
+
+- name: Verify the VictoriaLogs Grafana plugin is installed
+  ansible.builtin.assert:
+    that:
+      - observability_validation_grafana_plugin.stat.exists
+    fail_msg: The VictoriaLogs Grafana plugin is missing.
+
+- name: Check for an NVIDIA device node
+  ansible.builtin.stat:
+    path: /dev/nvidia0
+  register: observability_validation_nvidia_device
+
+- name: Resolve the expected observability services
+  ansible.builtin.set_fact:
+    observability_expected_services: >-
+      {{
+        [
+          'victoria-metrics',
+          'victoria-logs',
+          'vlagent',
+          'prometheus-node-exporter',
+          'systemd-journal-upload',
+          'grafana-server'
+        ]
+        + (['nvidia-gpu-exporter'] if observability_validation_nvidia_device.stat.exists else [])
+      }}
+
+- name: Inspect the observability service states
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-active
+      - "{{ item }}"
+  loop: "{{ observability_expected_services }}"
+  register: observability_service_states
+  changed_when: false
+  failed_when: false
+
+- name: Verify the observability services are active
+  ansible.builtin.assert:
+    that:
+      - item.stdout == 'active'
+    fail_msg: "{{ item.item }} is not active."
+  loop: "{{ observability_service_states.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Inspect the observability service enablement
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-enabled
+      - "{{ item }}"
+  loop: "{{ observability_expected_services }}"
+  register: observability_service_enablement
+  changed_when: false
+  failed_when: false
+
+- name: Verify the observability services are enabled
+  ansible.builtin.assert:
+    that:
+      - item.stdout == 'enabled'
+    fail_msg: "{{ item.item }} is not enabled."
+  loop: "{{ observability_service_enablement.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Verify the VictoriaMetrics endpoint
+  ansible.builtin.uri:
+    url: "http://{{ observability_listen_address }}:{{ observability_metrics_port }}/health"
+    status_code: 200
+    return_content: false
+
+- name: Verify the VictoriaLogs endpoint
+  ansible.builtin.uri:
+    url: "http://{{ observability_listen_address }}:{{ observability_logs_port }}/health"
+    status_code: 200
+    return_content: false
+
+- name: Verify the node exporter endpoint
+  ansible.builtin.uri:
+    url: "http://{{ observability_listen_address }}:{{ observability_node_exporter_port }}/metrics"
+    status_code: 200
+    return_content: false
+
+- name: Verify the VictoriaMetrics self-metrics endpoint
+  ansible.builtin.uri:
+    url: "http://{{ observability_listen_address }}:{{ observability_metrics_port }}/metrics"
+    status_code: 200
+    return_content: false
+
+- name: Verify the NVIDIA GPU exporter endpoint
+  ansible.builtin.uri:
+    url: "http://{{ observability_listen_address }}:{{ observability_nvidia_exporter_port }}/metrics"
+    status_code: 200
+    return_content: false
+  when: observability_validation_nvidia_device.stat.exists
+
+- name: Inspect the Grafana health endpoint
+  ansible.builtin.uri:
+    url: "http://{{ observability_listen_address }}:{{ observability_grafana_port }}/api/health"
+    status_code: 200
+  register: observability_grafana_health
+
+- name: Verify the Grafana database is healthy
+  ansible.builtin.assert:
+    that:
+      - observability_grafana_health.json.database == 'ok'
+    fail_msg: Grafana reports an unhealthy database.
+
+- name: Inspect the listening sockets
+  ansible.builtin.command:
+    argv:
+      - ss
+      - -ltn
+  register: observability_listening_sockets
+  changed_when: false
+
+- name: Resolve the observability listener ports
+  ansible.builtin.set_fact:
+    observability_listener_ports: >-
+      {{
+        [
+          observability_metrics_port,
+          observability_logs_port,
+          observability_vlagent_port,
+          observability_grafana_port,
+          observability_node_exporter_port
+        ]
+        + (
+          [observability_nvidia_exporter_port]
+          if observability_validation_nvidia_device.stat.exists
+          else []
+        )
+      }}
+
+- name: Verify each observability port is loopback-only
+  ansible.builtin.assert:
+    that:
+      - "('127.0.0.1:' ~ item) in observability_listening_sockets.stdout"
+      - "('0.0.0.0:' ~ item) not in observability_listening_sockets.stdout"
+      - "('[::]:' ~ item) not in observability_listening_sockets.stdout"
+    fail_msg: >-
+      Port {{ item }} is not bound exclusively to
+      {{ observability_listen_address }}.
+  loop: "{{ observability_listener_ports }}"
+  loop_control:
+    label: "{{ item }}"
+
+- name: Inspect the VictoriaMetrics command line
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - show
+      - victoria-metrics
+      - -p
+      - ExecStart
+      - --value
+  register: observability_victoria_metrics_exec
+  changed_when: false
+
+- name: Verify the VictoriaMetrics retention period
+  ansible.builtin.assert:
+    that:
+      - "('-retentionPeriod=' ~ observability_metrics_retention) in observability_victoria_metrics_exec.stdout"
+    fail_msg: VictoriaMetrics is not using the configured retention period or disk ceiling.
+
+- name: Inspect the VictoriaLogs command line
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - show
+      - victoria-logs
+      - -p
+      - ExecStart
+      - --value
+  register: observability_victoria_logs_exec
+  changed_when: false
+
+- name: Verify the VictoriaLogs retention period
+  ansible.builtin.assert:
+    that:
+      - "('-retentionPeriod=' ~ observability_logs_retention) in observability_victoria_logs_exec.stdout"
+    fail_msg: VictoriaLogs is not using the configured retention period.
+
+- name: Inspect the observability slice memory usage
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - show
+      - observability.slice
+      - -p
+      - MemoryCurrent
+      - --value
+  register: observability_memory_current
+  changed_when: false
+
+- name: Verify the observability stack stays within the memory budget
+  ansible.builtin.assert:
+    that:
+      - observability_memory_current.stdout is match('^[0-9]+$')
+      - (observability_memory_current.stdout | int) <= (observability_memory_limit_bytes | int)
+    fail_msg: >-
+      The observability slice uses
+      {{ observability_memory_current.stdout }} bytes, above the configured
+      {{ observability_memory_limit_bytes }} byte budget.
+
+- name: Inspect the SELinux port assignments
+  ansible.builtin.command:
+    argv:
+      - semanage
+      - port
+      - -l
+  register: observability_validation_selinux_ports
+  changed_when: false
+  failed_when: false
+  when: ansible_facts.get('selinux', {}).get('status', 'disabled') == 'enabled'
+
+- name: Verify the SELinux port labels
+  ansible.builtin.assert:
+    that:
+      - >-
+        observability_validation_selinux_ports.stdout
+        is search('(?m)^journal_remote_port_t\\s+tcp\\s+.*\\b' ~ observability_logs_port ~ '\\b')
+      - >-
+        observability_validation_selinux_ports.stdout
+        is search('(?m)^http_port_t\\s+tcp\\s+.*\\b' ~ observability_metrics_port ~ '\\b')
+      - >-
+        observability_validation_selinux_ports.stdout
+        is search('(?m)^grafana_port_t\\s+tcp\\s+.*\\b' ~ observability_grafana_port ~ '\\b')
+    fail_msg: >-
+      SELinux does not label VictoriaLogs ({{ observability_logs_port }}) as journal_remote_port_t,
+      VictoriaMetrics ({{ observability_metrics_port }}) as http_port_t,
+      or Grafana ({{ observability_grafana_port }}) as grafana_port_t.
+  when: ansible_facts.get('selinux', {}).get('status', 'disabled') == 'enabled'
+
+- name: Inspect the loaded SELinux policy modules
+  ansible.builtin.command:
+    argv:
+      - semodule
+      - -l
+  register: observability_validation_selinux_modules
+  changed_when: false
+  failed_when: false
+  when: ansible_facts.get('selinux', {}).get('status', 'disabled') == 'enabled'
+
+- name: Verify the Grafana journal-remote SELinux policy is loaded
+  ansible.builtin.assert:
+    that:
+      - observability_selinux_policy_name in observability_validation_selinux_modules.stdout
+    fail_msg: >-
+      The {{ observability_selinux_policy_name }} SELinux policy module is not
+      loaded.
+  when: ansible_facts.get('selinux', {}).get('status', 'disabled') == 'enabled'
+
+- name: Display the observability stack summary
+  ansible.builtin.debug:
+    msg:
+      - "VictoriaMetrics: http://{{ observability_listen_address }}:{{ observability_metrics_port }}"
+      - "VictoriaLogs: http://{{ observability_listen_address }}:{{ observability_logs_port }}"
+      - "Grafana: http://{{ observability_listen_address }}:{{ observability_grafana_port }}"
+      - "Slice memory: {{ observability_memory_current.stdout }} bytes"
+      - "Services: {{ observability_expected_services | join(', ') }}"

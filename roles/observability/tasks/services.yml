@@ -1,0 +1,80 @@
+---
+- name: Enable and start the node exporter
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Check for an NVIDIA device node
+  ansible.builtin.stat:
+    path: /dev/nvidia0
+  register: observability_nvidia_device
+
+- name: Enable and start the NVIDIA GPU exporter
+  ansible.builtin.systemd_service:
+    name: nvidia-gpu-exporter
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: observability_nvidia_device.stat.exists
+
+- name: Disable the NVIDIA GPU exporter when no GPU is present
+  ansible.builtin.systemd_service:
+    name: nvidia-gpu-exporter
+    enabled: false
+    state: stopped
+    daemon_reload: true
+  when: not observability_nvidia_device.stat.exists
+
+- name: Enable and start the VictoriaMetrics and VictoriaLogs services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop:
+    - victoria-metrics
+    - victoria-logs
+
+- name: Wait for the VictoriaMetrics HTTP endpoint
+  ansible.builtin.wait_for:
+    host: "{{ observability_listen_address }}"
+    port: "{{ observability_metrics_port }}"
+    delay: 1
+    timeout: 60
+
+- name: Wait for the VictoriaLogs HTTP endpoint
+  ansible.builtin.wait_for:
+    host: "{{ observability_listen_address }}"
+    port: "{{ observability_logs_port }}"
+    delay: 1
+    timeout: 60
+
+- name: Enable and start the vlagent service
+  ansible.builtin.systemd_service:
+    name: vlagent
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Enable and start the journal upload service
+  ansible.builtin.systemd_service:
+    name: systemd-journal-upload
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Enable and start the Grafana service
+  ansible.builtin.systemd_service:
+    name: grafana-server
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Wait for the Grafana HTTP endpoint
+  ansible.builtin.wait_for:
+    host: "{{ observability_listen_address }}"
+    port: "{{ observability_grafana_port }}"
+    delay: 1
+    timeout: 120

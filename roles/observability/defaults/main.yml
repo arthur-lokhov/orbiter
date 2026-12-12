@@ -1,0 +1,143 @@
+---
+# Pinned upstream releases. These track the VictoriaMetrics, VictoriaLogs,
+# vlagent and nvidia_gpu_exporter projects and change only when the
+# observability stack is upgraded deliberately. The URL, archive name and
+# installed binary name are derived from these fields in tasks/install.yml,
+# which keeps the metadata free of nested Jinja expressions.
+observability_artifacts:
+  - name: victoria-metrics
+    project: VictoriaMetrics/VictoriaMetrics
+    release: v1.158.0
+    asset: victoria-metrics-linux-amd64-v1.158.0.tar.gz
+    sha256: e79ed8a7f4c83d5ec11f14e701120ed79d6724a8d613b82c3bcc1505edb0c311
+    binary: victoria-metrics-prod
+    install_name: victoria-metrics
+    handler: Restart VictoriaMetrics
+
+  - name: victoria-logs
+    project: VictoriaMetrics/VictoriaLogs
+    release: v1.56.0
+    asset: victoria-logs-linux-amd64-v1.56.0.tar.gz
+    sha256: 6b6dd5d6a19ea0402d1919a5326061b17203612b6d393574c4458920d179a69f
+    binary: victoria-logs-prod
+    install_name: victoria-logs
+    handler: Restart VictoriaLogs
+
+  - name: vlagent
+    project: VictoriaMetrics/VictoriaLogs
+    release: v1.56.0
+    asset: vlutils-linux-amd64-v1.56.0.tar.gz
+    sha256: 566a71407e95816c0245289abe3f252342436b27ebc512c6cf4028efc396d84a
+    binary: vlagent-prod
+    install_name: vlagent
+    handler: Restart vlagent
+
+  - name: nvidia-gpu-exporter
+    project: utkuozdemir/nvidia_gpu_exporter
+    release: v2.2.0
+    asset: nvidia_gpu_exporter_2.2.0_linux_x86_64.tar.gz
+    sha256: 51174ff19cb52597d1aeb5605a1df176b9ef97dc71c54a13e1766e69eef3c071
+    binary: nvidia_gpu_exporter
+    install_name: nvidia_gpu_exporter
+    handler: Restart NVIDIA GPU exporter
+
+# Installation layout. Paths, unit names and ownership are part of the design.
+observability_bin_dir: /usr/local/bin
+observability_config_dir: /etc/observability
+observability_victoria_metrics_config: /etc/observability/victoria-metrics/scrape.yml
+observability_victoria_metrics_data: /var/lib/victoria-metrics
+observability_victoria_logs_data: /var/lib/victoria-logs
+observability_vlagent_data: /var/lib/vlagent
+observability_staging_dir: /tmp/orbiter-observability-binaries
+observability_install_signature_file: /etc/observability/install-signature
+
+# Local SELinux policy that lets Grafana proxy VictoriaLogs queries. The
+# VictoriaLogs port stays journal_remote_port_t because systemd-journal-upload
+# requires that type, and Grafana is not allowed to connect to it by default.
+observability_selinux_dir: /etc/selinux/observability
+observability_selinux_policy_name: observability_grafana_journal_remote
+
+# All listeners are loopback-only. This is a hard requirement for the
+# installation, not a per-host preference.
+observability_listen_address: 127.0.0.1
+observability_metrics_port: 8428
+observability_logs_port: 9428
+observability_vlagent_port: 9429
+observability_grafana_port: 3000
+observability_node_exporter_port: 9100
+observability_nvidia_exporter_port: 9835
+
+# Scrape policy. VictoriaMetrics scrapes node_exporter and the NVIDIA
+# exporter directly; it also scrapes the VictoriaLogs and vlagent endpoints
+# for their self-metrics.
+observability_scrape_interval: 15s
+observability_nvidia_scrape_interval: 30s
+observability_memory_allowed_bytes: 256MiB
+
+# Aggregate and per-service memory limits. The slice enforces the 2 GiB
+# installation budget; per-service limits leave headroom for page cache.
+observability_memory_high: 1536M
+observability_memory_max: 2G
+observability_memory_limit_bytes: 2147483648
+observability_memory_limits:
+  victoria_metrics: 512M
+  victoria_logs: 512M
+  grafana: 448M
+  vlagent: 128M
+  journal_upload: 64M
+  node_exporter: 64M
+  nvidia_exporter: 96M
+
+# Grafana. The admin password is intentionally empty by default: when it is
+# empty the role generates a password once on the host. Define
+# observability_grafana_admin_password in a Vault-encrypted file for fully
+# declarative secret management. Keeping the default here instead of in
+# group_vars means any inventory value, vaulted or not, takes precedence.
+observability_grafana_admin_password: ""
+observability_grafana_domain: localhost
+observability_grafana_admin_user: admin
+observability_grafana_password_file: /etc/grafana/observability-admin-password
+observability_grafana_password_hash_file: /var/lib/grafana/.observability-admin-password.sha256
+observability_grafana_config: /etc/grafana/observability.ini
+observability_grafana_plugin: victoriametrics-logs-datasource
+observability_grafana_plugin_version: "0.34.0"
+observability_grafana_dashboards_dir: /var/lib/grafana/dashboards
+observability_grafana_plugins_dir: /var/lib/grafana/plugins
+observability_grafana_provisioning_dir: /etc/grafana/provisioning
+
+# node_exporter arguments. The package unit reads ARGS from
+# /etc/default/prometheus-node-exporter. The listen address is prepended by
+# the template so this list never contains a nested Jinja expression.
+observability_node_exporter_args:
+  - --collector.pressure
+  - --collector.processes
+  - --collector.systemd
+  - --collector.systemd.enable-restarts-metrics
+  - --collector.systemd.enable-start-time-metrics
+  - --collector.systemd.enable-task-metrics
+
+# nvidia_gpu_exporter arguments. The exporter reads NVML directly, so it does
+# not require nvidia-smi at runtime.
+observability_nvidia_exporter_args:
+  - --collect.backend=nvml
+  - --collect.compute-apps
+  - --collect.graphics-apps
+  - --collect.timeout=10s
+
+# Package sets installed through the canonical packages.yml.
+observability_package_sets:
+  - name: Observability runtime and exporters
+    install_weak_deps: false
+    packages:
+      - grafana
+      - grafana-selinux
+      - node-exporter
+      - systemd-journal-remote
+      - policycoreutils-python-utils
+      - checkpolicy
+      # setfacl lets Ansible share its temporary files with the unprivileged
+      # grafana user during the plugin install and password reset.
+      - acl
+      - curl
+      - tar
+      - gzip

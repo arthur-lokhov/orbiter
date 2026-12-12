@@ -1,0 +1,205 @@
+---
+- name: Create the Grafana directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - path: "{{ observability_grafana_provisioning_dir }}/datasources"
+      owner: root
+      group: root
+      mode: "0755"
+    - path: "{{ observability_grafana_provisioning_dir }}/dashboards"
+      owner: root
+      group: root
+      mode: "0755"
+    - path: "{{ observability_grafana_provisioning_dir }}/plugins"
+      owner: root
+      group: root
+      mode: "0755"
+    - path: "{{ observability_grafana_provisioning_dir }}/alerting"
+      owner: root
+      group: root
+      mode: "0755"
+    - path: "{{ observability_grafana_dashboards_dir }}"
+      owner: grafana
+      group: grafana
+      mode: "0755"
+    - path: "{{ observability_grafana_plugins_dir }}"
+      owner: grafana
+      group: grafana
+      mode: "0755"
+    - path: /etc/systemd/system/grafana-server.service.d
+      owner: root
+      group: root
+      mode: "0755"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Check the local Grafana administrator password file
+  ansible.builtin.stat:
+    path: "{{ observability_grafana_password_file }}"
+  register: observability_grafana_password_file_status
+
+- name: Generate a local Grafana administrator password
+  ansible.builtin.shell:
+    cmd: >-
+      umask 077;
+      head -c 48 /dev/urandom | base64 | tr -d '\n' >
+      {{ observability_grafana_password_file }}
+    executable: /bin/sh
+  when:
+    - not ansible_check_mode
+    - observability_grafana_admin_password | default('') | length == 0
+    - >-
+      not observability_grafana_password_file_status.stat.exists
+      or observability_grafana_password_file_status.stat.size == 0
+  no_log: true
+
+- name: Secure the local Grafana administrator password file
+  ansible.builtin.file:
+    path: "{{ observability_grafana_password_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when:
+    - not ansible_check_mode
+    - observability_grafana_admin_password | default('') | length == 0
+
+- name: Read the local Grafana administrator password
+  ansible.builtin.slurp:
+    src: "{{ observability_grafana_password_file }}"
+  register: observability_grafana_local_password
+  when:
+    - not ansible_check_mode
+    - observability_grafana_admin_password | default('') | length == 0
+  no_log: true
+
+- name: Resolve the Grafana administrator password
+  ansible.builtin.set_fact:
+    observability_grafana_effective_password: >-
+      {{
+        observability_grafana_admin_password | default('')
+        if (observability_grafana_admin_password | default('') | length > 0)
+        else (observability_grafana_local_password.content | default('', true) | b64decode | trim)
+      }}
+  no_log: true
+
+- name: Verify a Grafana administrator password is available
+  ansible.builtin.assert:
+    that:
+      - observability_grafana_effective_password | length > 0
+    fail_msg: The Grafana administrator password is empty.
+  when: not ansible_check_mode
+  no_log: true
+
+- name: Deploy the Grafana configuration
+  ansible.builtin.template:
+    src: grafana.ini.j2
+    dest: "{{ observability_grafana_config }}"
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Restart Grafana
+  no_log: true
+
+- name: Deploy the Grafana service environment
+  ansible.builtin.template:
+    src: grafana-server.sysconfig.j2
+    dest: /etc/sysconfig/grafana-server
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Grafana
+
+- name: Deploy the Grafana data sources
+  ansible.builtin.template:
+    src: grafana-datasources.yml.j2
+    dest: "{{ observability_grafana_provisioning_dir }}/datasources/observability.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Grafana
+
+- name: Deploy the Grafana dashboard provider
+  ansible.builtin.template:
+    src: grafana-dashboards.yml.j2
+    dest: "{{ observability_grafana_provisioning_dir }}/dashboards/observability.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Grafana
+
+- name: Deploy the Grafana dashboards
+  ansible.builtin.copy:
+    src: dashboards/
+    dest: "{{ observability_grafana_dashboards_dir }}/"
+    owner: grafana
+    group: grafana
+    mode: "0644"
+    directory_mode: "0755"
+  notify: Restart Grafana
+
+- name: Check the installed VictoriaLogs Grafana plugin
+  ansible.builtin.stat:
+    path: "{{ observability_grafana_plugins_dir }}/{{ observability_grafana_plugin }}/plugin.json"
+  register: observability_grafana_plugin_file
+
+- name: Read the installed VictoriaLogs Grafana plugin metadata
+  ansible.builtin.slurp:
+    src: "{{ observability_grafana_plugins_dir }}/{{ observability_grafana_plugin }}/plugin.json"
+  register: observability_grafana_plugin_metadata
+  when: observability_grafana_plugin_file.stat.exists
+
+- name: Install the VictoriaLogs Grafana plugin
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/runuser
+      - -u
+      - grafana
+      - --
+      - /usr/bin/grafana
+      - cli
+      - --homepath
+      - /usr/share/grafana
+      - --config
+      - "{{ observability_grafana_config }}"
+      - --pluginsDir
+      - "{{ observability_grafana_plugins_dir }}"
+      - plugins
+      - install
+      # Passing the version as a separate argument keeps the plugin in
+      # <plugins_dir>/<plugin_id>. The id@version form would create a
+      # version-suffixed directory and break the metadata and validation paths.
+      - "{{ observability_grafana_plugin }}"
+      - "{{ observability_grafana_plugin_version }}"
+  environment: "{{ proxy_env | combine({'HOME': '/var/lib/grafana'}) }}"
+  when: >-
+    not observability_grafana_plugin_file.stat.exists
+    or (
+      observability_grafana_plugin_metadata.content | b64decode | from_json
+    ).info.version != observability_grafana_plugin_version
+  notify: Restart Grafana
+
+- name: Restore SELinux contexts for the Grafana files
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/restorecon
+      - -RFv
+      - /etc/grafana
+      - /var/lib/grafana
+      - /var/log/grafana
+  register: observability_grafana_restorecon
+  changed_when: observability_grafana_restorecon.stdout | length > 0
+  when: ansible_facts.get('selinux', {}).get('status', 'disabled') == 'enabled'
+
+- name: Deploy the Grafana resource limits
+  ansible.builtin.template:
+    src: grafana-server.service.conf.j2
+    dest: /etc/systemd/system/grafana-server.service.d/observability.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Grafana

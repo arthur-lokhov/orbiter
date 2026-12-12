@@ -1,0 +1,13 @@
+module observability_grafana_journal_remote 1.0;
+
+require {
+    type grafana_t;
+    type journal_remote_port_t;
+    class tcp_socket name_connect;
+}
+
+# Grafana proxies VictoriaLogs datasource queries to the VictoriaLogs HTTP
+# endpoint. That endpoint keeps journal_remote_port_t because
+# systemd-journal-upload requires the journal-remote port type, and the base
+# Grafana policy only allows connections to http_port_t.
+allow grafana_t journal_remote_port_t:tcp_socket name_connect;
